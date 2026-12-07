@@ -1,0 +1,34 @@
+name: LearningXViewer
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: ko
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
+targets:
+  LearningXViewer:
+    type: application
+    platform: macOS
+    sources:
+      - path: LearningXViewer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mint.lmsView
+        PRODUCT_NAME: "LMS View"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: LearningXViewer/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: LMS View
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        DEVELOPMENT_ASSET_PATHS: ""
