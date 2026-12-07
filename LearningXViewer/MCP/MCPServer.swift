@@ -4,7 +4,7 @@ import Foundation
 /// `LearningXViewer --mcp` 로 실행되며, 앱이 저장한 토큰(SecretStore)으로 LMS 에 접근한다.
 final class MCPServer: @unchecked Sendable {
     static let shared = MCPServer()
-    static let serverVersion = "1.0.0"
+    static let serverVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.0"
     private let outputLock = NSLock()
 
     static func start() {
