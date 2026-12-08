@@ -1,7 +1,7 @@
 # LMS View for macOS
 
 A native macOS client for **LearningX 2.0** (Canvas-based) learning management systems used by many universities in Korea.
-It gathers courses, to-dos, attendance, lecture videos, grades, announcements and the inbox into one app, and ships with a built-in **MCP server** so AI agents can work with your LMS through the app.
+It gathers courses, to-dos, attendance, lecture videos, grades, announcements, LearningX boards and the inbox into one app, and ships with a built-in **MCP server** so any MCP-compatible AI agent can work with your LMS through the app.
 
 Built with SwiftUI for macOS 14 Sonoma or later. A Windows version is available at [LMSView-WinUI](https://github.com/mint3100/LMSView-WinUI).
 
@@ -11,15 +11,16 @@ Built with SwiftUI for macOS 14 Sonoma or later. A Windows version is available 
 
 - **One-time sign-in** – pick your school from the official LearningX school list and sign in to the LMS once in the in-app browser. The app creates a Canvas API token and connects LearningX automatically. Manual token entry is available in developer mode.
 - **Automatic session renewal** – the LearningX session (to-dos, attendance, video progress) is renewed in the background with the API token, so you don't have to sign in again. If renewal fails, you get a notification that opens the sign-in window.
-- **Dashboard** – upcoming deadlines, missing submissions, new announcements, attendance rate and per-course summaries.
-- **Courses** – overview and syllabus, announcements, assignments, modules, attendance, files, quizzes, discussions (with replies), pages and grades, including a what-if grade calculator.
+- **Dashboard** – upcoming deadlines, missing submissions, new announcements and board posts, attendance rate and per-course summaries.
+- **Courses** – overview and syllabus, announcements, LearningX boards, assignments, modules, attendance, files, quizzes, discussions (with replies), pages and grades, including a what-if grade calculator.
+- **LearningX boards** – many courses post notices and materials on LearningX boards instead of Canvas announcements. Browse each board with search and an unread filter, read posts with attachments and comments, and see recent board posts and unread counts on the dashboard.
 - **Attendance & lecture videos** – per-week attendance status, lectures you still need to watch with live countdowns, video progress, playback in the official player (progress counts toward attendance) or a built-in player (0.75–2×, full screen, picture-in-picture), and video downloads.
 - **Calendar & inbox** – agenda view, `.ics` export, Apple Calendar subscription (`webcal://`) or a copyable feed URL, and the Canvas inbox with replies.
 - **Notifications** – deadlines within 24 hours, optional reminders before deadlines, new announcements and grades, late/absent attendance changes, and sign-out alerts.
 - **Menu bar** – upcoming deadlines with countdowns; keep running from the menu bar after closing the window. Optional open at login, starting in the menu bar only.
 - **Themes** – system/light/dark, accent colour, background image, and shareable `.lvtheme` theme files compatible with the Windows version.
 - **Languages** – 한국어, English, 日本語, 简体中文 (Settings → General → Display language).
-- **MCP server** – 41 tools over stdio, using the token and session already registered in the app.
+- **MCP server** – 44 tools over stdio for any MCP client, using the token and session already registered in the app.
 
 ## Download
 
@@ -67,29 +68,41 @@ xcodegen generate
 
 Running the app's executable with `--mcp` starts an MCP server over stdio, without a window. It uses the token and LearningX session already registered in the app. When a tool needs a window (sign-in, video player), it asks the running app, or launches it.
 
-**Settings → Agents** shows the exact command for your installation and can add the server to Claude Desktop for you.
+It works with any MCP client that supports stdio: command `/Applications/LMS View.app/Contents/MacOS/LMS View`, argument `--mcp`, transport `stdio`. Most clients take a JSON config like this:
 
-```bash
-claude mcp add learningx --scope user -- "/Applications/LMS View.app/Contents/MacOS/LMS View" --mcp
+```json
+{
+  "mcpServers": {
+    "learningx": {
+      "command": "/Applications/LMS View.app/Contents/MacOS/LMS View",
+      "args": ["--mcp"]
+    }
+  }
+}
 ```
 
-For other MCP clients: command `/Applications/LMS View.app/Contents/MacOS/LMS View`, argument `--mcp`, transport `stdio`.
+In **Settings → Agents**, pick your client (Claude Desktop, Claude Code, Codex CLI, VS Code, Cursor, Windsurf, Gemini CLI, LM Studio, or any other) to copy the exact command or config for your installation, or add it to the client's config file directly (the existing file is backed up as `.bak`).
 
 | Area | Tools |
 |---|---|
 | Basics | `get_profile`, `list_courses`, `search` |
 | To-dos & deadlines | `get_upcoming_deadlines`, `get_learningx_todos`, `list_learningx_terms`, `select_learningx_term` |
 | Assignments & quizzes | `list_assignments`, `get_assignment`, `list_quizzes`, `get_quiz` |
-| Announcements & discussions | `list_announcements`, `get_announcement`, `list_discussions`, `get_discussion` |
+| Announcements & discussions | `list_announcements` (Canvas announcements and LearningX board notices), `get_announcement`, `list_discussions`, `get_discussion` |
+| LearningX boards | `list_boards`, `list_board_posts`, `get_board_post` |
 | Course content | `list_modules`, `list_pages`, `get_page`, `get_syllabus` |
 | Files | `list_files`, `download_file`, `download_course_files`, `get_file_downloads` |
 | Grades | `get_grades`, `calculate_grade` |
-| Attendance & videos | `get_attendance`, `get_video_progress`, `list_lecture_videos`, `download_lecture_video`, `get_video_downloads`, `cancel_video_download`, `open_lecture_video` |
+| Attendance & videos | `get_attendance`, `get_video_progress`, `list_lecture_videos`, `download_lecture_video`, `get_video_downloads`, `cancel_video_download` (videos and files), `open_lecture_video` |
 | Calendar | `list_calendar_events`, `export_calendar` |
 | Inbox | `list_conversations`, `get_conversation`, `reply_conversation` |
 | App | `get_settings`, `update_settings`, `open_in_app`, `open_learningx_login` |
 
-`reply_conversation` sends a real message, and the download tools save files to your Mac. Tool output is in Korean.
+`reply_conversation` sends a real message, and the download tools save files to your Mac. `get_board_post` doesn't mark posts as read unless you pass `mark_read`.
+
+- Downloads started by an agent are handed to the LMS View app, so they keep going after the agent app is closed. Progress is shared through a status file in the app's data folder.
+- Every tool returns one JSON object, also sent as `structuredContent`.
+- Tool output is in Korean when the app language is Korean, and in English otherwise.
 
 ## Data and privacy
 
@@ -100,6 +113,7 @@ Everything stays on your Mac:
 | Tokens | `~/Library/Application Support/LearningXViewer/credentials.json` (permissions `600`, readable only by your user account) |
 | School list cache, theme background | `~/Library/Application Support/LearningXViewer/` |
 | Offline cache | `~/Library/Application Support/LearningXViewer/Cache/` |
+| Download progress shared with the MCP server | `~/Library/Application Support/LearningXViewer/download-status.json` |
 | Settings | the `com.mint.lmsView` user defaults (shared by the app and the MCP server) |
 | In-app browser sign-in data | WebKit's default website data store |
 | Downloaded files and videos | `~/Downloads/LearningX/` (configurable) |

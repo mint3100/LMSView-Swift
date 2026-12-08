@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum CourseTab: String, CaseIterable, Identifiable {
-    case overview = "개요", announcements = "공지", assignments = "과제", modules = "모듈", attendance = "출석", files = "파일"
+    case overview = "개요", announcements = "공지", boards = "게시판", assignments = "과제", modules = "모듈", attendance = "출석", files = "파일"
     case quizzes = "퀴즈", discussions = "토론", pages = "페이지", grades = "성적"
     var id: String { rawValue }
 }
@@ -35,6 +35,7 @@ struct CourseDetailView: View {
         switch tab.wrappedValue {
         case .overview: CourseOverviewTab(course: course)
         case .announcements: AnnouncementsTab(course: course)
+        case .boards: BoardsTab(course: course)
         case .assignments: AssignmentsTab(course: course)
         case .modules: ModulesTab(course: course)
         case .attendance: AttendanceTab(course: course)

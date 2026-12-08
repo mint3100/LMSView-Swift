@@ -14,6 +14,7 @@
 		21CB8DA427770EFC279D9DA7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F51FDCA1F03F381D48444BC /* SettingsView.swift */; };
 		21D667D2D9A05D722F0A5654 /* AttendanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628CAEBA83AB25769CE50589 /* AttendanceView.swift */; };
 		3446F80B9E0BB991EEF0B0E7 /* CalendarInboxViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC402681A128EBCA1017423F /* CalendarInboxViews.swift */; };
+		34DFAF51BBE008E1C7C106D1 /* Boards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32EA53986C6E0B34C95221C0 /* Boards.swift */; };
 		3759948F35DAB7FB8F259D41 /* Schools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FB4674027A97E34D507D9C /* Schools.swift */; };
 		3C459C8CA9614436F3C56588 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E618ACA1FEE7C3348B6B727 /* Models.swift */; };
 		3D1C3E73B29604AD7E7CC5F4 /* GameWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB58E5A9F43D40FF1E4C743 /* GameWindow.swift */; };
@@ -26,6 +27,7 @@
 		73B1F33516D6930D5748152B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F41854285742B18DDB74636 /* DashboardView.swift */; };
 		8DBE52575D9FE6D97C771519 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335342E30C00EC9F40298914 /* CourseDetailView.swift */; };
 		94A035DE1F266E021DD4401A /* CourseTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7D8FA5CA239E5D8FB27C60 /* CourseTabs.swift */; };
+		98052A43522AB73CF3A8A971 /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D5AA3C5B4C535EEA0F787E /* Downloads.swift */; };
 		9810C60B47F8DE25F284995A /* LearningXViewerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50D0E0141F7F70C455DAAD0E /* LearningXViewerApp.swift */; };
 		AAA55BC23BE6371A8641E522 /* ja.json in Resources */ = {isa = PBXBuildFile; fileRef = 92F68DCD10433741F33E3183 /* ja.json */; };
 		AC9A7751422949B982A81638 /* Video.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36203D6518851ED49C6D9E8F /* Video.swift */; };
@@ -39,6 +41,7 @@
 		E059C6F03AD56A6A37614E39 /* TodoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE1FAD27DB0663A7CDE6E548 /* TodoView.swift */; };
 		E89BBFB9BEB1BDDD63813395 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57067F1385E82C43677D33C3 /* Support.swift */; };
 		EEBDA45E6FB95C7F59A0F973 /* Loc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AF64F08A3A1348034EBF68 /* Loc.swift */; };
+		F3C9FA3FB09B4B1943A56C2D /* BoardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E76E40912D3E3093A59AD8D9 /* BoardViews.swift */; };
 		F6AA53C0181E539D65D88340 /* LearningXModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6D98D6E829A46EA03ECDE2 /* LearningXModels.swift */; };
 		F8D5649442B19C2E5FD7C0D8 /* AppBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CAD9AD4EE549D9C9894E34E /* AppBridge.swift */; };
 /* End PBXBuildFile section */
@@ -50,6 +53,8 @@
 		0CAD9AD4EE549D9C9894E34E /* AppBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBridge.swift; sourceTree = "<group>"; };
 		0F41854285742B18DDB74636 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		2632722495A93D9952438A71 /* VideoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoViews.swift; sourceTree = "<group>"; };
+		29D5AA3C5B4C535EEA0F787E /* Downloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Downloads.swift; sourceTree = "<group>"; };
+		32EA53986C6E0B34C95221C0 /* Boards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Boards.swift; sourceTree = "<group>"; };
 		335342E30C00EC9F40298914 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
 		36203D6518851ED49C6D9E8F /* Video.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Video.swift; sourceTree = "<group>"; };
 		389AE0F1F2EB82C688C87F18 /* blocks.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = blocks.html; sourceTree = "<group>"; };
@@ -77,6 +82,7 @@
 		CE1FAD27DB0663A7CDE6E548 /* TodoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoView.swift; sourceTree = "<group>"; };
 		D7C712AF07E0840664C6A8F3 /* LMSClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LMSClient.swift; sourceTree = "<group>"; };
 		E537938B39C603186988DD16 /* zh.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = zh.json; sourceTree = "<group>"; };
+		E76E40912D3E3093A59AD8D9 /* BoardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardViews.swift; sourceTree = "<group>"; };
 		F003CD39B9122FE1DD1C28B4 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		F436D8CB7CB659F2A5E29661 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC402681A128EBCA1017423F /* CalendarInboxViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarInboxViews.swift; sourceTree = "<group>"; };
@@ -96,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				628CAEBA83AB25769CE50589 /* AttendanceView.swift */,
+				E76E40912D3E3093A59AD8D9 /* BoardViews.swift */,
 				FC402681A128EBCA1017423F /* CalendarInboxViews.swift */,
 				989A27E2BDCDA22932C8B13C /* Components.swift */,
 				335342E30C00EC9F40298914 /* CourseDetailView.swift */,
@@ -175,6 +182,8 @@
 			children = (
 				0CAD9AD4EE549D9C9894E34E /* AppBridge.swift */,
 				F003CD39B9122FE1DD1C28B4 /* AppState.swift */,
+				32EA53986C6E0B34C95221C0 /* Boards.swift */,
+				29D5AA3C5B4C535EEA0F787E /* Downloads.swift */,
 				3D6D98D6E829A46EA03ECDE2 /* LearningXModels.swift */,
 				D7C712AF07E0840664C6A8F3 /* LMSClient.swift */,
 				51AF64F08A3A1348034EBF68 /* Loc.swift */,
@@ -274,11 +283,14 @@
 				F8D5649442B19C2E5FD7C0D8 /* AppBridge.swift in Sources */,
 				3E5B7FDCDB537DC0E8CBA30F /* AppState.swift in Sources */,
 				21D667D2D9A05D722F0A5654 /* AttendanceView.swift in Sources */,
+				F3C9FA3FB09B4B1943A56C2D /* BoardViews.swift in Sources */,
+				34DFAF51BBE008E1C7C106D1 /* Boards.swift in Sources */,
 				3446F80B9E0BB991EEF0B0E7 /* CalendarInboxViews.swift in Sources */,
 				51F0419BE5BF99C9B42FA649 /* Components.swift in Sources */,
 				8DBE52575D9FE6D97C771519 /* CourseDetailView.swift in Sources */,
 				94A035DE1F266E021DD4401A /* CourseTabs.swift in Sources */,
 				73B1F33516D6930D5748152B /* DashboardView.swift in Sources */,
+				98052A43522AB73CF3A8A971 /* Downloads.swift in Sources */,
 				3D1C3E73B29604AD7E7CC5F4 /* GameWindow.swift in Sources */,
 				DD0CBC7CD411927AC355E751 /* GradesView.swift in Sources */,
 				B10214F38D09CD622CC4C439 /* LMSClient.swift in Sources */,
@@ -366,7 +378,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -385,7 +397,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -404,6 +416,8 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -420,6 +434,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mint.lmsView;
 				PRODUCT_NAME = "LMS View";
 				SDKROOT = macosx;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = "non-global";
 			};
 			name = Release;
 		};
@@ -457,7 +473,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -470,7 +486,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

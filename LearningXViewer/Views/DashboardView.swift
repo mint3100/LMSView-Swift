@@ -47,12 +47,17 @@ struct DashboardView: View {
         let deadlines = app.upcomingDeadlines
         let today = deadlines.filter { $0.due.timeIntervalSince(now) < 86_400 }.count
         let week = deadlines.filter { $0.due.timeIntervalSince(now) < 7 * 86_400 }.count
-        let newAnn = app.announcements.filter { ($0.postedAt ?? .distantPast) > now.addingTimeInterval(-7 * 86_400) }.count
+        let weekAgo = now.addingTimeInterval(-7 * 86_400)
+        let newAnn = app.announcements.filter { ($0.postedAt ?? .distantPast) > weekAgo }.count
+            + app.boardFeed.filter { ($0.post.postedAt ?? .distantPast) > weekAgo }.count
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
             StatTile(title: L("24시간 내 마감"), value: "\(today)", systemImage: "alarm.fill", color: .red)
             StatTile(title: L("7일 내 마감"), value: "\(week)", systemImage: "calendar.badge.clock", color: .orange)
             StatTile(title: L("미제출 (지난 30일)"), value: "\(app.overdueAssignments.count)", systemImage: "exclamationmark.circle.fill", color: .pink)
-            StatTile(title: L("새 공지 (7일)"), value: "\(newAnn)", systemImage: "megaphone.fill", color: .blue)
+            StatTile(title: L("새 공지·게시판 글 (7일)"), value: "\(newAnn)", systemImage: "megaphone.fill", color: .blue)
+            if !app.boardsByCourse.isEmpty {
+                StatTile(title: L("게시판 안 읽은 글"), value: "\(app.boardUnreadTotal)", systemImage: "list.bullet.rectangle.fill", color: .teal)
+            }
             StatTile(title: L("수강 과목"), value: "\(app.courses.count)", systemImage: "books.vertical.fill", color: .purple)
             if !app.attendance.isEmpty {
                 let att = app.attendanceSummary
@@ -90,21 +95,40 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var feed: [FeedEntry] {
+        (app.announcements.map(FeedEntry.canvas) + app.boardFeed.map(FeedEntry.board))
+            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
     private var announcementsCard: some View {
-        SectionCard(title: L("최근 공지"), systemImage: "megaphone") {
-            let items = Array(app.announcements.prefix(10))
+        SectionCard(title: L("최근 공지 · 게시판"), systemImage: "megaphone") {
+            let items = Array(feed.prefix(10))
             if items.isEmpty {
                 Text(L("최근 공지가 없습니다.")).foregroundStyle(.secondary).padding(.vertical, 8)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(items) { a in
-                        NavigationLink {
-                            AnnouncementDetail(topic: a, course: app.course(a.courseId))
-                        } label: {
-                            AnnouncementRow(topic: a, course: app.course(a.courseId))
+                    ForEach(items) { entry in
+                        switch entry {
+                        case .canvas(let a):
+                            NavigationLink {
+                                AnnouncementDetail(topic: a, course: app.course(a.courseId))
+                            } label: {
+                                AnnouncementRow(topic: a, course: app.course(a.courseId))
+                            }
+                            .buttonStyle(.plain)
+                        case .board(let r):
+                            let course = app.course(r.courseId)
+                            NavigationLink {
+                                BoardPostDetailView(courseId: r.courseId, courseName: course?.cleanName ?? app.lxCourseNames[r.courseId],
+                                                    board: r.board, post: r.post)
+                            } label: {
+                                BoardPostRow(post: r.post, unread: app.isUnread(r.post),
+                                             subtitlePrefix: [course?.cleanName ?? app.lxCourseNames[r.courseId], r.board.title].compactMap { $0 })
+                                    .padding(.vertical, 2)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                        if a.id != items.last?.id { Divider() }
+                        if entry.id != items.last?.id { Divider() }
                     }
                 }
             }
@@ -262,5 +286,25 @@ struct AnnouncementDetail: View {
             url: topic.htmlUrl?.url,
             attachments: topic.attachments ?? [],
             courseName: course?.cleanName)
+    }
+}
+
+/// 대시보드의 최근 공지 목록: Canvas 공지 + LearningX 게시판 글
+enum FeedEntry: Identifiable {
+    case canvas(DiscussionTopic)
+    case board(LXBoardPostRef)
+
+    var id: String {
+        switch self {
+        case .canvas(let t): return "c\(t.id)"
+        case .board(let r): return "b\(r.id)"
+        }
+    }
+
+    var date: Date? {
+        switch self {
+        case .canvas(let t): return t.postedAt
+        case .board(let r): return r.post.postedAt
+        }
     }
 }

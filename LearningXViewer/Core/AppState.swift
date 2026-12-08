@@ -38,6 +38,62 @@ final class AppState {
     var lxLoading = false
     var lxLastRefresh: Date?
 
+    // MARK: LearningX 게시판
+    /// 과목별 게시판 목록 (안 읽은 글 수 포함)
+    var boardsByCourse: [Int: [LXBoard]] = [:]
+    /// 최근 30일 게시판 글 (Q&A 게시판 제외, 최신순)
+    var boardFeed: [LXBoardPostRef] = []
+    /// 이번 실행에서 앱으로 읽은 게시판 글 (다음 새로고침 전까지 읽음으로 표시)
+    var readBoardPosts: Set<Int> = []
+    var boardUnreadTotal: Int {
+        boardsByCourse.values.joined().reduce(0) { $0 + $1.unread }
+    }
+
+    func isUnread(_ post: LXBoardPost) -> Bool { post.unread && !readBoardPosts.contains(post.id) }
+
+    /// 앱에서 글을 열었을 때: LMS 에 읽음 처리하고 안 읽은 글 수를 줄인다.
+    func markBoardPostRead(courseId: Int, boardId: Int, post: LXBoardPost) {
+        guard isUnread(post), let client else { return }
+        readBoardPosts.insert(post.id)
+        if var list = boardsByCourse[courseId], let i = list.firstIndex(where: { $0.id == boardId }) {
+            let b = list[i]
+            list[i] = LXBoard(id: b.id, title: b.title, type: b.type, description: b.description, position: b.position,
+                              totalPostCount: b.totalPostCount, unreadPostCount: max(0, b.unread - 1),
+                              latestPostCreatedAt: b.latestPostCreatedAt, useComment: b.useComment)
+            boardsByCourse[courseId] = list
+        }
+        Task { try? await client.markBoardPostRead(courseId: courseId, boardId: boardId, postId: post.id) }
+    }
+
+    private func loadBoards(client: LMSClient) async {
+        // Canvas 과목 목록이 아직 없을 수 있어 LearningX 과목도 함께 본다
+        let ids = Array(Set(courses.map(\.id)).union(lxCourseNames.keys))
+        let since = Date().addingTimeInterval(-30 * 86_400)
+        let result = await withTaskGroup(of: (Int, [LXBoard], [LXBoardPostRef]).self) { group in
+            for cid in ids {
+                group.addTask {
+                    guard let boards = try? await client.boards(courseId: cid, cache: false) else { return (cid, [], []) }
+                    var refs: [LXBoardPostRef] = []
+                    for b in boards where b.kind != "qna" && b.postCount > 0 && (b.latestPostAt ?? .distantPast) >= since {
+                        guard let page = try? await client.boardPosts(courseId: cid, boardId: b.id, cache: false) else { continue }
+                        refs += page.items.filter { ($0.postedAt ?? .distantPast) >= since }
+                            .map { LXBoardPostRef(courseId: cid, board: b, post: $0) }
+                    }
+                    return (cid, boards, refs)
+                }
+            }
+            var boards: [Int: [LXBoard]] = [:], feed: [LXBoardPostRef] = []
+            for await (cid, list, refs) in group {
+                if !list.isEmpty { boards[cid] = list }
+                feed += refs
+            }
+            return (boards, feed)
+        }
+        boardsByCourse = result.0
+        boardFeed = result.1.sorted { ($0.post.postedAt ?? .distantPast) > ($1.post.postedAt ?? .distantPast) }
+        readBoardPosts = []
+    }
+
     // MARK: 출석 현황 (LearningX 모듈 상세)
     var attendance: [Int: [AttendanceItem]] = [:] { didSet { recomputeDerived() } }
     var attendanceLastRefresh: Date?
@@ -72,6 +128,7 @@ final class AppState {
         }
         NotificationManager.requestAuthorization()
         startLoops()
+        DownloadStatusWriter.start()
         if let r = AppBridge.launchRequest { handle(r) }
         Task {
             // 앱을 다시 켜면 웹 세션이 끝나 있을 수 있으므로, LearningX 토큰이 없거나 만료됐으면 조용히 새로 받는다.
@@ -152,6 +209,7 @@ final class AppState {
     private func clearLXData() {
         lxTerms = []; lxTermId = nil; lxCourseNames = [:]; lxTodos = []
         lxModuleMap = [:]; lxProgress = [:]; lxError = nil; lxLastRefresh = nil
+        boardsByCourse = [:]; boardFeed = []; readBoardPosts = []
         attendance = [:]; attendanceLastRefresh = nil
     }
 
@@ -429,6 +487,7 @@ final class AppState {
         }
         lxLastRefresh = Date()
         checkLXDeadlines()
+        if lxError == nil, let c = self.client { await loadBoards(client: c) }
     }
 
 
@@ -767,7 +826,7 @@ final class AppState {
     /// MCP 프로세스가 보낸 요청 처리
     func handle(_ r: AppRequest) {
         DebugLog.log("MCP 요청: \(r.action.rawValue)")
-        if r.action != .renewSession { NSApp.activate(ignoringOtherApps: true) }
+        if !r.action.runsInBackground { NSApp.activate(ignoringOtherApps: true) }
         switch r.action {
         case .lxLogin:
             openLogin(createToken: false)
@@ -791,6 +850,21 @@ final class AppState {
             }
         case .lecture, .video:
             pendingRequest = r
+        case .downloadVideos:
+            if let items = r.videos, let name = r.courseName { VideoDownloads.shared.enqueue(items, courseName: name) }
+        case .downloadFiles:
+            if let cid = r.courseId, let name = r.courseName, let files = r.files {
+                CourseFileDownloads.shared.start(courseId: cid, course: name, targets: files)
+            }
+        case .cancelDownloads:
+            let videos = VideoDownloads.shared
+            if r.cancelAll == true {
+                videos.orderedJobs.filter { $0.state.isActive }.forEach { videos.cancel($0.id) }
+                CourseFileDownloads.shared.cancelAll()
+            } else {
+                (r.cancelIds ?? []).forEach { videos.cancel($0) }
+                if let cid = r.courseId, r.cancelIds == nil { CourseFileDownloads.shared.cancel(cid) }
+            }
         }
     }
 }

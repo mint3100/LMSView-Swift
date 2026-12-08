@@ -357,39 +357,132 @@ enum AppInfo {
 
 // MARK: - 에이전트 연동 (MCP)
 
+/// MCP 서버를 등록할 수 있는 클라이언트와 각자의 설정 방식
+enum MCPClientTarget: String, CaseIterable, Identifiable {
+    case generic, claudeDesktop, claudeCode, codex, vscode, cursor, windsurf, gemini, lmStudio
+    var id: String { rawValue }
+
+    enum Format { case mcpServers, vscodeServers, codexTOML, none }
+
+    var name: String {
+        switch self {
+        case .generic: return L("기타 MCP 클라이언트")
+        case .claudeDesktop: return "Claude Desktop"
+        case .claudeCode: return "Claude Code"
+        case .codex: return "Codex CLI"
+        case .vscode: return "VS Code (GitHub Copilot)"
+        case .cursor: return "Cursor"
+        case .windsurf: return "Windsurf"
+        case .gemini: return "Gemini CLI"
+        case .lmStudio: return "LM Studio"
+        }
+    }
+
+    var format: Format {
+        switch self {
+        case .generic, .claudeDesktop, .cursor, .windsurf, .gemini, .lmStudio: return .mcpServers
+        case .vscode: return .vscodeServers
+        case .codex: return .codexTOML
+        case .claudeCode: return .none
+        }
+    }
+
+    /// 사용자 전체 설정 파일 (자동 추가 대상)
+    var configFile: URL? {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        switch self {
+        case .claudeDesktop: return home.appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json")
+        case .codex: return home.appendingPathComponent(".codex/config.toml")
+        case .vscode: return home.appendingPathComponent("Library/Application Support/Code/User/mcp.json")
+        case .cursor: return home.appendingPathComponent(".cursor/mcp.json")
+        case .windsurf: return home.appendingPathComponent(".codeium/windsurf/mcp_config.json")
+        case .gemini: return home.appendingPathComponent(".gemini/settings.json")
+        case .lmStudio: return home.appendingPathComponent(".lmstudio/mcp.json")
+        case .generic, .claudeCode: return nil
+        }
+    }
+
+    /// 터미널에서 등록하는 명령 (있는 경우)
+    func command(_ exe: String) -> String? {
+        switch self {
+        case .claudeCode: return "claude mcp add learningx --scope user -- \"\(exe)\" --mcp"
+        case .codex: return "codex mcp add learningx -- \"\(exe)\" --mcp"
+        default: return nil
+        }
+    }
+
+    func snippet(_ exe: String) -> String {
+        let escaped = exe.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        switch format {
+        case .mcpServers, .none:
+            return """
+            {
+              "mcpServers": {
+                "learningx": {
+                  "command": "\(escaped)",
+                  "args": ["--mcp"]
+                }
+              }
+            }
+            """
+        case .vscodeServers:
+            return """
+            {
+              "servers": {
+                "learningx": {
+                  "type": "stdio",
+                  "command": "\(escaped)",
+                  "args": ["--mcp"]
+                }
+              }
+            }
+            """
+        case .codexTOML:
+            return """
+            [mcp_servers.learningx]
+            command = "\(escaped)"
+            args = ["--mcp"]
+            """
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .generic: return L("MCP(stdio)를 지원하는 클라이언트라면 이 명령과 인자로 등록하면 됩니다. 대부분 위와 같은 mcpServers 형식의 JSON 설정을 씁니다.")
+        case .claudeDesktop: return L("추가한 뒤 Claude Desktop을 완전히 종료했다가 다시 열면 도구가 나타납니다.")
+        case .claudeCode: return L("터미널에 붙여넣어 실행하면 모든 프로젝트에서 쓸 수 있습니다.")
+        case .codex: return L("명령으로 등록하거나 ~/.codex/config.toml 에 추가합니다. Codex 를 다시 시작하면 적용됩니다.")
+        case .vscode: return L("사용자 mcp.json 에 추가하면 Copilot 에이전트 모드에서 쓸 수 있습니다. 프로젝트별로 쓰려면 .vscode/mcp.json 에 넣으세요.")
+        case .cursor: return L("~/.cursor/mcp.json 에 추가하면 모든 프로젝트에서 쓸 수 있습니다.")
+        case .windsurf: return L("추가한 뒤 Windsurf 의 MCP 서버 목록을 새로 고치세요.")
+        case .gemini: return L("~/.gemini/settings.json 에 추가하면 Gemini CLI 를 다시 시작할 때 적용됩니다.")
+        case .lmStudio: return L("추가한 뒤 LM Studio 의 Program 탭에서 서버를 켜세요.")
+        }
+    }
+}
+
 struct AgentSettings: View {
+    @AppStorage("agentClient") private var clientRaw = MCPClientTarget.generic.rawValue
     @State private var message: String?
-    @State private var confirmDesktop = false
+    @State private var confirmAdd = false
     @State private var copied: String?
 
+    private var client: MCPClientTarget { MCPClientTarget(rawValue: clientRaw) ?? .generic }
     private var executable: String { Bundle.main.executablePath ?? "LearningXViewer" }
     private var isTemporaryLocation: Bool {
         executable.contains("/DerivedData/") || executable.hasPrefix("/private/tmp") || executable.contains("/Build/Products/")
     }
-    private var claudeCodeCommand: String { "claude mcp add learningx --scope user -- \"\(executable)\" --mcp" }
-    private var desktopJSON: String {
-        """
-        {
-          "mcpServers": {
-            "learningx": {
-              "command": "\(executable)",
-              "args": ["--mcp"]
-            }
-          }
-        }
-        """
-    }
-    private static let desktopConfig = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json")
 
     var body: some View {
         Form {
             Section {
-                Text(L("Claude 같은 AI 에이전트가 이 앱을 통해 LMS에 직접 접근할 수 있게 하는 MCP 서버입니다. 과목·마감·공지·퀴즈·토론·출석·성적·파일·강의 영상 등 앱의 기능을 41개 도구로 제공하고, 앱 화면(로그인 창, 재생 창)도 열 수 있으며, 앱에 등록한 토큰과 LearningX 세션을 그대로 씁니다."))
+                Text(L("MCP 를 지원하는 AI 에이전트가 이 앱을 통해 LMS에 직접 접근할 수 있게 하는 서버입니다. 과목·마감·공지·게시판·퀴즈·토론·출석·성적·파일·강의 영상 등 앱의 기능을 {0}개 도구로 제공하고, 앱 화면(로그인 창, 재생 창)도 열 수 있으며, 앱에 등록한 토큰과 LearningX 세션을 그대로 씁니다. 도구 결과는 앱 언어가 한국어면 한국어, 그 밖에는 영어로 나옵니다.", MCPTools.definitions.count))
                     .font(.callout)
-                LabeledContent(L("실행 파일")) {
+                LabeledContent(L("명령")) {
                     Text(executable).font(.caption.monospaced()).textSelection(.enabled).lineLimit(2).truncationMode(.middle)
                 }
+                LabeledContent(L("인자")) { Text("--mcp").font(.caption.monospaced()) }
+                LabeledContent(L("전송 방식")) { Text("stdio").font(.caption.monospaced()) }
                 if isTemporaryLocation {
                     Label(L("지금 앱이 빌드 폴더에서 실행 중입니다. 앱을 [응용 프로그램] 폴더로 옮긴 뒤 다시 등록하면 경로가 바뀌지 않습니다."),
                           systemImage: "exclamationmark.triangle.fill")
@@ -399,32 +492,37 @@ struct AgentSettings: View {
                 Text(L("에이전트 연동 (MCP)"))
             }
 
-            Section("Claude Code") {
-                Text(claudeCodeCommand).font(.caption.monospaced()).textSelection(.enabled)
-                HStack {
-                    Button(copied == "code" ? L("복사됨 ✓") : L("명령어 복사")) { copy(claudeCodeCommand, tag: "code") }
-                    Text(L("터미널에 붙여넣어 실행하면 모든 프로젝트에서 쓸 수 있습니다.")).font(.caption).foregroundStyle(.secondary)
+            Section {
+                Picker(L("클라이언트"), selection: $clientRaw) {
+                    ForEach(MCPClientTarget.allCases) { Text($0.name).tag($0.rawValue) }
                 }
-            }
-
-            Section("Claude Desktop") {
-                HStack {
-                    Button(L("Claude Desktop 설정에 추가…")) { confirmDesktop = true }
-                    Button(copied == "json" ? L("복사됨 ✓") : L("설정 JSON 복사")) { copy(desktopJSON, tag: "json") }
+                .onChange(of: clientRaw) { message = nil; copied = nil }
+                if let command = client.command(executable) {
+                    Text(command).font(.caption.monospaced()).textSelection(.enabled)
+                    Button(copied == "command" ? L("복사됨 ✓") : L("명령어 복사")) { copy(command, tag: "command") }
                 }
-                Text(L("추가한 뒤 Claude Desktop을 완전히 종료했다가 다시 열면 도구가 나타납니다.")).font(.caption).foregroundStyle(.secondary)
+                if client.format != .none {
+                    Text(client.snippet(executable)).font(.caption.monospaced()).textSelection(.enabled)
+                    HStack {
+                        Button(copied == "snippet" ? L("복사됨 ✓") : L("설정 복사")) { copy(client.snippet(executable), tag: "snippet") }
+                        if let file = client.configFile {
+                            Button(L("{0} 설정에 추가…", client.name)) { confirmAdd = true }
+                            Text(file.path.replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~"))
+                                .font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
+                    }
+                }
+                Text(client.hint).font(.caption).foregroundStyle(.secondary)
                 if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
-            }
-
-            Section(L("다른 MCP 클라이언트")) {
-                Text(L("명령: {0}\n인자: --mcp\n전송 방식: stdio", executable)).font(.caption.monospaced()).textSelection(.enabled)
+            } header: {
+                Text(L("등록하기"))
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog(L("Claude Desktop 설정 파일에 learningx 서버를 추가할까요?"), isPresented: $confirmDesktop) {
-            Button(L("추가")) { addToClaudeDesktop() }
+        .confirmationDialog(L("{0} 설정 파일에 learningx 서버를 추가할까요?", client.name), isPresented: $confirmAdd) {
+            Button(L("추가")) { add(to: client) }
         } message: {
-            Text(L("{0}\n기존 파일은 .bak 으로 백업하고, 다른 서버 설정은 그대로 둡니다.", Self.desktopConfig.path))
+            Text(L("{0}\n기존 파일은 .bak 으로 백업하고, 다른 서버 설정은 그대로 둡니다.", client.configFile?.path ?? ""))
         }
     }
 
@@ -434,31 +532,62 @@ struct AgentSettings: View {
         copied = tag
     }
 
-    private func addToClaudeDesktop() {
+    private func add(to target: MCPClientTarget) {
+        guard let url = target.configFile else { return }
         let fm = FileManager.default
-        let url = Self.desktopConfig
         do {
-            var root: [String: Any] = [:]
-            if let data = try? Data(contentsOf: url), !data.isEmpty {
-                guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    message = L("설정 파일 형식을 읽을 수 없어 바꾸지 않았습니다. JSON을 복사해 직접 넣어 주세요.")
-                    return
+            let existing = try? Data(contentsOf: url)
+            let out: Data
+            switch target.format {
+            case .codexTOML:
+                out = Data(Self.mergeTOML(String(decoding: existing ?? Data(), as: UTF8.self), block: target.snippet(executable)).utf8)
+            case .mcpServers, .vscodeServers:
+                var root: [String: Any] = [:]
+                if let existing, !existing.isEmpty {
+                    guard let obj = try? JSONSerialization.jsonObject(with: existing) as? [String: Any] else {
+                        message = L("설정 파일 형식을 읽을 수 없어 바꾸지 않았습니다. 설정을 복사해 직접 넣어 주세요.")
+                        return
+                    }
+                    root = obj
                 }
-                root = obj
+                let key = target.format == .vscodeServers ? "servers" : "mcpServers"
+                var servers = root[key] as? [String: Any] ?? [:]
+                var entry: [String: Any] = ["command": executable, "args": ["--mcp"]]
+                if target.format == .vscodeServers { entry["type"] = "stdio" }
+                servers["learningx"] = entry
+                root[key] = servers
+                out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+            case .none:
+                return
+            }
+            if existing != nil {
                 let backup = url.appendingPathExtension("bak")
                 try? fm.removeItem(at: backup)
                 try fm.copyItem(at: url, to: backup)
             }
-            var servers = root["mcpServers"] as? [String: Any] ?? [:]
-            servers["learningx"] = ["command": executable, "args": ["--mcp"]]
-            root["mcpServers"] = servers
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
             try out.write(to: url, options: .atomic)
-            message = L("추가했습니다. Claude Desktop을 다시 시작하세요.")
+            message = L("추가했습니다. {0}을(를) 다시 시작하세요.", target.name)
         } catch {
             message = L("추가하지 못했습니다: {0}", error.localizedDescription)
         }
+    }
+
+    /// config.toml 에서 기존 [mcp_servers.learningx] 표를 지우고 새 표를 끝에 붙인다.
+    static func mergeTOML(_ text: String, block: String) -> String {
+        var kept: [Substring] = []
+        var skipping = false
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("[") {
+                skipping = t == "[mcp_servers.learningx]" || t.hasPrefix("[mcp_servers.learningx.")
+            }
+            if !skipping { kept.append(line) }
+        }
+        var body = kept.joined(separator: "\n")
+        while body.hasSuffix("\n\n") { body.removeLast() }
+        if !body.isEmpty && !body.hasSuffix("\n") { body += "\n" }
+        return body + (body.isEmpty ? "" : "\n") + block + "\n"
     }
 }
 

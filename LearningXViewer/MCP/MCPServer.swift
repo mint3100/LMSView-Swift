@@ -4,7 +4,9 @@ import Foundation
 /// `LearningXViewer --mcp` 로 실행되며, 앱이 저장한 토큰(SecretStore)으로 LMS 에 접근한다.
 final class MCPServer: @unchecked Sendable {
     static let shared = MCPServer()
-    static let serverVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.0"
+    /// 지원하는 MCP 프로토콜 버전 (최신 순)
+    static let supportedProtocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
+    static let serverVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
     private let outputLock = NSLock()
 
     static func start() {
@@ -75,9 +77,11 @@ final class MCPServer: @unchecked Sendable {
     private func dispatch(_ method: String, _ params: [String: Any]) async throws -> [String: Any] {
         switch method {
         case "initialize":
+            // 클라이언트가 요청한 버전을 지원하면 그대로, 아니면 지원하는 최신 버전으로 답한다 (클라이언트가 계속할지 정함)
             let requested = params["protocolVersion"] as? String
+            let version = requested.flatMap { Self.supportedProtocolVersions.contains($0) ? $0 : nil } ?? Self.supportedProtocolVersions[0]
             return [
-                "protocolVersion": requested ?? "2025-06-18",
+                "protocolVersion": version,
                 "capabilities": ["tools": ["listChanged": false]],
                 "serverInfo": ["name": "learningx-viewer", "title": "LMS View", "version": Self.serverVersion],
                 "instructions": MCPTools.instructions
@@ -87,16 +91,21 @@ final class MCPServer: @unchecked Sendable {
         case "tools/list":
             return ["tools": MCPTools.definitions]
         case "tools/call":
-            guard let name = params["name"] as? String else { throw RPCError(code: -32602, message: "name 이 필요합니다") }
+            guard let name = params["name"] as? String else { throw RPCError(code: -32602, message: L("name 이 필요합니다")) }
             let args = params["arguments"] as? [String: Any] ?? [:]
             MCPServer.log("tools/call \(name)")
             do {
                 let text = try await MCPTools.call(name, MCPArgs(raw: args))
-                return ["content": [["type": "text", "text": text]], "isError": false]
+                var result: [String: Any] = ["content": [["type": "text", "text": text]], "isError": false]
+                // 같은 내용을 구조화된 결과로도 보낸다 (outputSchema: object)
+                if let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] {
+                    result["structuredContent"] = object
+                }
+                return result
             } catch let e as MCPToolError where e.unknownTool {
                 throw RPCError(code: -32602, message: e.message)
             } catch {
-                return ["content": [["type": "text", "text": "오류: \(MCPTools.describe(error))"]], "isError": true]
+                return ["content": [["type": "text", "text": L("오류: {0}", MCPTools.describe(error))]], "isError": true]
             }
         case "resources/list":
             return ["resources": []]
@@ -132,7 +141,7 @@ struct MCPArgs {
     }
 
     func requireInt(_ key: String) throws -> Int {
-        guard let v = int(key) else { throw MCPToolError("'\(key)'(정수) 인자가 필요합니다.") }
+        guard let v = int(key) else { throw MCPToolError(L("'{0}'(정수) 인자가 필요합니다.", key)) }
         return v
     }
 
@@ -143,7 +152,7 @@ struct MCPArgs {
     }
 
     func requireString(_ key: String) throws -> String {
-        guard let v = string(key) else { throw MCPToolError("'\(key)'(문자열) 인자가 필요합니다.") }
+        guard let v = string(key) else { throw MCPToolError(L("'{0}'(문자열) 인자가 필요합니다.", key)) }
         return v
     }
 

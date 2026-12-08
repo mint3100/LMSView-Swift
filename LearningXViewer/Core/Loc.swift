@@ -19,8 +19,14 @@ enum Loc {
 
     /// 지금 화면 언어 (ko / en / ja / zh)
     static var current: String {
-        // MCP 모드의 출력(에이전트가 읽는 내용)은 언어 설정과 상관없이 한국어로 고정
-        if isMCP { return "ko" }
+        let app = appLanguage
+        // MCP 출력(에이전트가 읽는 내용)은 앱 언어가 한국어면 한국어, 그 밖에는 영어
+        if isMCP { return app == "ko" ? "ko" : "en" }
+        return app
+    }
+
+    /// 설정(또는 macOS 언어)으로 정해지는 앱 화면 언어
+    private static var appLanguage: String {
         let s = setting
         if s != "system", languages.contains(where: { $0.code == s }) { return s }
         for pref in Locale.preferredLanguages {

@@ -238,6 +238,15 @@ final class LMSClient: @unchecked Sendable {
         }
     }
 
+    /// 본문 없는 POST (응답 내용은 쓰지 않음)
+    func lxPost(_ path: String) async throws {
+        var request = try lxRequest(path, [])
+        request.httpMethod = "POST"
+        let (data, http) = try await send(request)
+        Self.dump(path: path, status: http.statusCode, data: data)
+        try validate(data, http, learningX: true)
+    }
+
     /// 원본 응답(상태 코드, 본문) 그대로 받기 — API 탐색/디버그용
     func lxRaw(_ path: String, _ query: [URLQueryItem] = [], referer: String? = nil) async throws -> (Int, Data) {
         var request = try lxRequest(path, query)
