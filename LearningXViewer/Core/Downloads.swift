@@ -93,6 +93,8 @@ struct DownloadStatus: Codable {
         let parts: Int?
         let files: [String]?
         let error: String?
+        var reason: String? = nil
+        var lmsURL: String? = nil
     }
 
     var updatedAt: Date
@@ -127,7 +129,8 @@ struct DownloadStatus: Codable {
                              received: nil, total: nil, part: nil, parts: nil, files: files.map(\.path), error: nil)
             case .failed(let msg):
                 return Video(id: job.id, title: job.title, course: job.courseName, state: "failed", percent: nil,
-                             received: nil, total: nil, part: nil, parts: nil, files: nil, error: msg)
+                             received: nil, total: nil, part: nil, parts: nil, files: nil, error: msg,
+                             reason: job.reason, lmsURL: job.lmsURL)
             case .cancelled:
                 return Video(id: job.id, title: job.title, course: job.courseName, state: "cancelled", percent: nil,
                              received: nil, total: nil, part: nil, parts: nil, files: nil, error: nil)

@@ -20,7 +20,7 @@ Built with SwiftUI for macOS 14 Sonoma or later. A Windows version is available 
 - **Menu bar** – upcoming deadlines with countdowns; keep running from the menu bar after closing the window. Optional open at login, starting in the menu bar only.
 - **Themes** – system/light/dark, accent colour, background image, and shareable `.lvtheme` theme files compatible with the Windows version.
 - **Languages** – 한국어, English, 日本語, 简体中文 (Settings → General → Display language).
-- **MCP server** – 44 tools over stdio for any MCP client, using the token and session already registered in the app.
+- **MCP server** – 45 tools over stdio for any MCP client, using the token and session already registered in the app.
 
 ## Download
 
@@ -85,13 +85,13 @@ In **Settings → Agents**, pick your client (Claude Desktop, Claude Code, Codex
 
 | Area | Tools |
 |---|---|
-| Basics | `get_profile`, `list_courses`, `search` |
-| To-dos & deadlines | `get_upcoming_deadlines`, `get_learningx_todos`, `list_learningx_terms`, `select_learningx_term` |
+| Basics | `get_profile`, `list_courses` (past terms and per-term lists), `search` (several terms at once, e.g. `final\|exam`; matches announcement and board post bodies) |
+| To-dos & deadlines | `get_upcoming_deadlines`, `get_learningx_todos` (current term plus the catch-all Default Term), `list_learningx_terms`, `select_learningx_term` |
 | Assignments & quizzes | `list_assignments`, `get_assignment`, `list_quizzes`, `get_quiz` |
-| Announcements & discussions | `list_announcements` (Canvas announcements and LearningX board notices), `get_announcement`, `list_discussions`, `get_discussion` |
+| Announcements & discussions | `list_announcements` (Canvas announcements and LearningX board posts, with `query`, optional bodies, and room kept for pinned and Canvas notices), `get_announcement`, `list_discussions`, `get_discussion` |
 | LearningX boards | `list_boards`, `list_board_posts`, `get_board_post` |
 | Course content | `list_modules`, `list_pages`, `get_page`, `get_syllabus` |
-| Files | `list_files`, `download_file`, `download_course_files`, `get_file_downloads` |
+| Files | `list_files`, `download_file`, `get_file_text` (read PDF, Word, PowerPoint, Excel and Hangul HWP/HWPX files as text), `download_course_files`, `get_file_downloads` |
 | Grades | `get_grades`, `calculate_grade` |
 | Attendance & videos | `get_attendance`, `get_video_progress`, `list_lecture_videos`, `download_lecture_video`, `get_video_downloads`, `cancel_video_download` (videos and files), `open_lecture_video` |
 | Calendar | `list_calendar_events`, `export_calendar` |
@@ -101,6 +101,8 @@ In **Settings → Agents**, pick your client (Claude Desktop, Claude Code, Codex
 `reply_conversation` sends a real message, and the download tools save files to your Mac. `get_board_post` doesn't mark posts as read unless you pass `mark_read`.
 
 - Downloads started by an agent are handed to the LMS View app, so they keep going after the agent app is closed. Progress is shared through a status file in the app's data folder.
+- Files linked in page, announcement, assignment and board post bodies are returned as `linked_files` with a `file_id`, so they can be saved or read even when a course's Files menu is closed.
+- When a video download fails, `get_video_downloads` gives a `reason` code and the lecture's `lms_url`.
 - Every tool returns one JSON object, also sent as `structuredContent`.
 - Tool output is in Korean when the app language is Korean, and in English otherwise.
 

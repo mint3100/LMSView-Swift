@@ -13,6 +13,8 @@ enum MCPTools {
         - 많은 과목이 공지를 Canvas 공지가 아니라 LearningX 게시판에 올립니다. list_announcements 는 게시판의 공지도 함께 모으며, 게시판 글 전체는 list_boards → list_board_posts → get_board_post 로 읽습니다.
         - 시간은 모두 사용자 현지 시간대(ISO 8601)입니다. remaining 필드는 남은 시간을 사람이 읽기 쉽게 적은 것입니다.
         - 강의 동영상은 '파일' 메뉴가 아니라 LearningX 강의 콘텐츠에 있습니다. 영상 관련 요청에는 list_lecture_videos, download_lecture_video, get_video_downloads, open_lecture_video 를 쓰세요.
+        - 과목 페이지·공지·과제·게시판 본문에 링크된 파일은 linked_files 에 file_id 로 나옵니다. 파일 메뉴가 닫힌 과목이어도 download_file 로 받거나 get_file_text 로 내용을 바로 읽을 수 있습니다.
+        - 할 일·출석·영상 도구는 현재 학기와 함께 상시 과목 학기(Default Term: 교육·워크숍 등)도 봅니다. 지난 학기 과목은 list_courses(include_past=true) 로 확인합니다.
         - 다운로드는 LMS View 앱이 받으며 도구는 시작만 하고 바로 응답합니다. 진행 상황은 get_video_downloads / get_file_downloads 로 확인하세요. 받은 영상은 개인 학습용이며, 다운로드한 영상 시청은 출석에 반영되지 않습니다.
         - reply_conversation 은 실제로 메시지를 보내고, 다운로드 도구는 이 Mac 에 파일을 저장합니다. 사용자가 원할 때만 쓰세요.
         - 동영상 진도·출석·게시판은 LearningX 세션이 필요합니다. 만료되었다는 오류가 나면 사용자에게 LMS View 앱에서 LMS에 다시 로그인해 달라고 안내하세요.
@@ -46,14 +48,17 @@ enum MCPTools {
     static var definitions: [[String: Any]] {
         [
             tool("get_profile", L("내 정보"), L("LMS 사용자 정보와 연결 상태(Canvas 토큰, LearningX 세션)를 확인합니다.")),
-            tool("list_courses", L("수강 과목"), L("수강 중인 과목 목록(ID, 이름, 학기, 교수, 현재 점수)을 가져옵니다."),
-                 ["include_past": bool(L("지난 학기 과목 포함 (기본 false)"))]),
+            tool("list_courses", L("수강 과목"),
+                 L("수강 중인 과목 목록(ID, 이름, 학기, 교수, 현재 점수)을 가져옵니다. 수강 기간이 끝난 지난 학기 과목은 LMS 가 내용 조회를 막아 restricted 로 표시되며 이름·학기만 나옵니다."),
+                 ["include_past": bool(L("지난 학기 과목 포함 (기본 false)")),
+                  "term_id": int(L("이 LearningX 학기의 과목만 (list_learningx_terms, 선택)"))]),
             tool("get_upcoming_deadlines", L("다가오는 마감"),
                  L("아직 하지 않은 과제·동영상 강의·퀴즈의 마감을 가까운 순으로 모아 보여줍니다. (LearningX 할 일 + Canvas 미제출 과제)"),
-                 ["days": int(L("앞으로 며칠까지 볼지 (기본 14)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)"))]),
+                 ["days": int(L("앞으로 며칠까지 볼지 (기본 14)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)")),
+                  "include_default_term": bool(L("상시 과목 학기(Default Term·기본 학기: 교육·워크숍 등)도 함께 보기 (기본 true)"))]),
             tool("get_learningx_todos", L("LearningX 할 일"),
                  L("LearningX 할 일 목록(동영상/과제/퀴즈)을 과목별로 가져옵니다. 동영상은 바로 열 수 있는 링크를 포함합니다."),
-                 ["term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)"))]),
+                 ["term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)")), "include_default_term": bool(L("상시 과목 학기(Default Term·기본 학기: 교육·워크숍 등)도 함께 보기 (기본 true)"))]),
             tool("list_assignments", L("과제 목록"), L("과목의 과제 목록과 제출 상태·점수를 가져옵니다."),
                  ["course_id": courseId,
                   "status": enumStr(L("상태 필터 (기본 all)"), ["all", "upcoming", "missing", "submitted", "graded"])],
@@ -63,9 +68,12 @@ enum MCPTools {
             tool("list_announcements", L("공지 목록"),
                  L("최근 공지를 가져옵니다. Canvas 공지와 LearningX 게시판의 공지를 함께 모으며, course_id 를 빼면 모든 과목의 공지를 모읍니다."),
                  ["course_id": int(L("과목 ID (생략하면 전체 과목)")), "days": int(L("최근 며칠 (기본 30)")),
-                  "limit": int(L("최대 개수 (기본 20)")), "include_body": bool(L("본문 포함 (기본 false, Canvas 공지만)")),
+                  "limit": int(L("최대 개수 (기본 20). 넘치면 고정 공지와 Canvas 공지에 먼저 자리를 줍니다.")),
+                  "include_body": bool(L("본문·첨부·본문 속 파일 링크 포함 (기본 false). 게시판 글은 글마다 따로 불러와 조금 느립니다.")),
+                  "query": str(L("제목·본문 검색어 (선택). \"기말|시험\" 은 둘 중 하나, \"기말 리포트\" 는 두 단어 모두")),
                   "boards": enumStr(L("LearningX 게시판 글 포함 범위 (기본 notice: 공지 게시판과 공지로 고정된 글, all: 모든 게시판 글, none: 제외)"),
-                                    ["notice", "all", "none"])]),
+                                    ["notice", "all", "none"]),
+                  "include_qna": bool(L("boards=all 일 때 Q&A·질문·토론 게시판 글도 포함 (기본 false)"))]),
             tool("list_boards", L("게시판 목록"),
                  L("과목의 LearningX 게시판 목록(공지·Q&A·자료실 등)과 게시판별 글 수, 안 읽은 글 수를 가져옵니다. course_id 를 빼면 수강 중인 전체 과목."),
                  ["course_id": int(L("과목 ID (선택)"))]),
@@ -93,12 +101,18 @@ enum MCPTools {
                  L("LMS 파일을 이 Mac 의 다운로드 폴더(~/Downloads/LearningX/<과목>/)에 저장하고 경로를 돌려줍니다."),
                  ["file_id": int(L("파일 ID")), "course_id": int(L("과목 ID (폴더 이름에 사용, 선택)"))],
                  required: ["file_id"], readOnly: false),
+            tool("get_file_text", L("파일 내용 읽기"),
+                 L("LMS 파일을 저장하지 않고 내용을 텍스트로 읽습니다. PDF, Word(.docx), PowerPoint(.pptx), Excel(.xlsx), 한글(.hwpx, .hwp), 텍스트·HTML·CSV 를 지원합니다. 길면 offset 으로 이어서 읽습니다."),
+                 ["file_id": int(L("파일 ID (list_files, 첨부파일, linked_files)")), "course_id": int(L("과목 ID (선택)")),
+                  "offset": int(L("몇 번째 글자부터 (기본 0, 이전 결과의 next_offset)")),
+                  "max_chars": int(L("최대 글자 수 (기본 20000, 최대 100000)"))],
+                 required: ["file_id"]),
             tool("get_grades", L("성적"),
                  L("성적을 가져옵니다. course_id 를 빼면 과목별 현재 점수, 넣으면 과제 그룹별 비중과 과제별 점수를 보여줍니다."),
                  ["course_id": int(L("과목 ID (선택)"))]),
             tool("get_attendance", L("출석 현황"),
                  L("LearningX 동영상 강의 출석 현황을 가져옵니다. course_id 를 빼면 과목별 출석률·지각·결석과 지금 들어야 할 강의, 넣으면 주차별 강의 목록을 보여줍니다."),
-                 ["course_id": int(L("과목 ID (선택)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)"))]),
+                 ["course_id": int(L("과목 ID (선택)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)")), "include_default_term": bool(L("상시 과목 학기(Default Term·기본 학기: 교육·워크숍 등)도 함께 보기 (기본 true)"))]),
             tool("get_video_progress", L("동영상 진도율"), L("동영상 강의 하나의 시청 진도율을 조회합니다."),
                  ["course_id": courseId, "item_id": str(L("출석 항목 ID (get_attendance 의 item_id)"))],
                  required: ["course_id", "item_id"]),
@@ -114,7 +128,8 @@ enum MCPTools {
                  required: ["conversation_id", "body"], readOnly: false, destructive: false),
             tool("list_lecture_videos", L("강의 영상 목록"),
                  L("LearningX 동영상 강의 목록을 가져옵니다. 출석이 끝난 영상도 포함하며, 이미 이 Mac 에 저장된 영상은 경로를 함께 보여줍니다. course_id 를 빼면 이번 학기 전체 과목."),
-                 ["course_id": int(L("과목 ID (선택)")), "query": str(L("제목 검색어 (선택)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)"))]),
+                 ["course_id": int(L("과목 ID (선택)")), "query": str(L("제목 검색어 (선택)")), "term_id": int(L("LearningX 학기 ID (list_learningx_terms, 생략하면 현재 학기)")),
+                  "include_default_term": bool(L("상시 과목 학기(Default Term·기본 학기: 교육·워크숍 등)도 함께 보기 (기본 true)"))]),
             tool("download_lecture_video", L("강의 영상 다운로드"),
                  L("강의 영상을 ~/Downloads/LearningX/<과목>/강의 영상/ 에 저장하기 시작합니다. LMS View 앱이 백그라운드에서 받으므로 바로 응답하며, get_video_downloads 로 확인하세요. 이미 저장된 영상은 건너뜁니다. 개인 학습용으로만 사용해야 합니다."),
                  ["course_id": courseId,
@@ -174,8 +189,9 @@ enum MCPTools {
                  required: ["screen"], readOnly: false),
             tool("open_learningx_login", L("LearningX 로그인 열기"),
                  L("LearningX 세션이 만료되었을 때 LMS View 앱의 LMS 로그인 창을 엽니다. 사용자가 직접 로그인해야 하며, 로그인하면 이 MCP 도구들도 자동으로 새 세션을 씁니다."), readOnly: false),
-            tool("search", L("LMS 검색"), L("과목들의 과제·공지·게시판 글·파일·모듈 항목 제목에서 검색어를 찾습니다."),
-                 ["query": str(L("검색어")), "course_id": int(L("과목 ID (생략하면 수강 중인 전체 과목)"))], required: ["query"])
+            tool("search", L("LMS 검색"),
+                 L("과목들의 과제·공지·게시판 글·파일·모듈 항목에서 검색어를 찾습니다. 공지와 게시판 글은 본문도 찾습니다. 여러 검색어를 한 번에 찾을 수 있습니다."),
+                 ["query": str(L("검색어. \"기말|시험|리포트\" 처럼 | 나 쉼표로 나누면 그중 하나라도, \"기말 리포트\" 처럼 띄어 쓰면 두 단어 모두 들어간 항목")), "course_id": int(L("과목 ID (생략하면 수강 중인 전체 과목)"))], required: ["query"])
         ]
     }
 
@@ -234,6 +250,7 @@ enum MCPTools {
         case "get_syllabus": return try await getSyllabus(c, args)
         case "list_files": return try await listFiles(c, args)
         case "download_file": return try await downloadFile(c, args)
+        case "get_file_text": return try await getFileText(c, args)
         case "get_grades": return try await getGrades(c, args)
         case "get_attendance": return try await getAttendance(c, args)
         case "get_video_progress": return try await videoProgress(c, args)
@@ -378,6 +395,66 @@ enum MCPTools {
         return out.isEmpty ? nil : out
     }
 
+    /// 본문 HTML 에 링크로 걸린 LMS 파일 (예: <a href=".../files/123/download">자료.pdf</a>)
+    struct LinkedFile: Encodable, Hashable { let fileId: Int; let name: String }
+
+    private static let fileLinkRegex = try! NSRegularExpression(
+        pattern: "<a\\b([^>]*?)href\\s*=\\s*[\"']([^\"']*?/files/(\\d+)[^\"']*)[\"']([^>]*)>(.*?)</a>",
+        options: [.caseInsensitive, .dotMatchesLineSeparators])
+    private static let titleAttrRegex = try! NSRegularExpression(pattern: "title\\s*=\\s*[\"']([^\"']+)[\"']", options: .caseInsensitive)
+
+    static func linkedFiles(_ html: String?, excluding: Set<Int> = []) -> [LinkedFile] {
+        guard let html, html.contains("/files/") else { return [] }
+        let ns = html as NSString
+        var seen = excluding
+        var out: [LinkedFile] = []
+        for m in fileLinkRegex.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            guard let id = Int(ns.substring(with: m.range(at: 3))), !seen.contains(id) else { continue }
+            seen.insert(id)
+            var name = text(ns.substring(with: m.range(at: 5)))?.replacingOccurrences(of: "\n", with: " ") ?? ""
+            if name.isEmpty || name == L("[이미지]") {
+                let attrs = ns.substring(with: m.range(at: 1)) + ns.substring(with: m.range(at: 4))
+                let a = attrs as NSString
+                name = titleAttrRegex.firstMatch(in: attrs, range: NSRange(location: 0, length: a.length))
+                    .map { a.substring(with: $0.range(at: 1)) } ?? ""
+            }
+            out.append(LinkedFile(fileId: id, name: name.isEmpty ? L("파일 {0}", id) : name))
+        }
+        return out
+    }
+
+    private static func linkedOrNil(_ html: String?, excluding: Set<Int> = []) -> [LinkedFile]? {
+        let l = linkedFiles(html, excluding: excluding)
+        return l.isEmpty ? nil : l
+    }
+
+    private static var linkedNote: String {
+        L("linked_files 는 본문에 링크로 걸린 파일입니다. 파일 메뉴가 닫힌 과목에서도 file_id 로 download_file(저장) 또는 get_file_text(내용 읽기)를 쓸 수 있습니다.")
+    }
+
+    /// 검색어: "기말|시험" 또는 "기말, 시험" 은 둘 중 하나, "기말 리포트" 는 두 단어가 모두 있으면 일치 (대소문자·띄어쓰기 무시)
+    struct QueryMatcher {
+        let groups: [[String]]
+
+        init?(_ query: String?) {
+            guard let query else { return nil }
+            let g = query.components(separatedBy: CharacterSet(charactersIn: "|,"))
+                .map { $0.split(whereSeparator: \.isWhitespace).map { $0.lowercased() } }
+                .filter { !$0.isEmpty }
+            guard !g.isEmpty else { return nil }
+            groups = g
+        }
+
+        func matches(_ fields: String?...) -> Bool {
+            let hay = fields.compactMap { $0 }.joined(separator: "\n").lowercased()
+            let compact = hay.filter { !$0.isWhitespace }
+            return groups.contains { words in words.allSatisfy { hay.contains($0) || compact.contains($0) } }
+        }
+
+        /// 서버 검색에 넘길 단어 (묶음마다 가장 긴 단어)
+        var serverTerms: [String] { groups.compactMap { $0.max { $0.count < $1.count } } }
+    }
+
     private static func remaining(_ d: Date?) -> String? { d.map { Fmt.dday($0) } }
 
     private static func typeCode(_ t: LXItemType) -> String {
@@ -425,18 +502,26 @@ enum MCPTools {
         return terms.enrollmentTerms
     }
 
-    private static func learningX(_ c: LMSClient, termId: Int? = nil) async throws -> LXData {
+    /// 정규 학기가 아닌 상시 과목(교육·워크숍 등)이 들어 있는 학기. LMS 에 따라 "Default Term" / "기본 학기".
+    private static func isCatchAllTerm(_ t: LXTerm) -> Bool {
+        t.isDefault != true && (t.name ?? "").range(of: "default|기본", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// includeCatchAll 이면 고른 학기에 상시 과목 학기(Default Term)를 더해 함께 본다.
+    private static func learningX(_ c: LMSClient, termId: Int? = nil, includeCatchAll: Bool = true) async throws -> LXData {
         let terms = try await lxTerms(c)
         let wanted = termId ?? selectedTermId
         guard let term = terms.first(where: { $0.id == wanted }) ?? terms.first(where: { $0.isDefault == true }) ?? terms.first else {
             return LXData(termName: nil, courseNames: [:], todos: [])
         }
-        let q = [URLQueryItem(name: "term_ids[]", value: String(term.id))]
+        var picked = [term]
+        if includeCatchAll { picked += terms.filter { isCatchAllTerm($0) && $0.id != term.id } }
+        let q = picked.map { URLQueryItem(name: "term_ids[]", value: String($0.id)) }
         async let cs: [LXCourse] = c.lxGet("/learn_activities/courses", q)
         async let td: LXTodosResponse = c.lxGet("/learn_activities/to_dos", q)
         let (lxCourses, todos) = try await (cs, td)
         let names = Dictionary(lxCourses.map { ($0.id, Course.clean($0.name ?? L("과목 {0}", $0.id))) }, uniquingKeysWith: { a, _ in a })
-        return LXData(termName: term.name, courseNames: names, todos: todos.toDos)
+        return LXData(termName: picked.compactMap(\.name).joined(separator: " + "), courseNames: names, todos: todos.toDos)
     }
 
     private static func attendance(_ c: LMSClient, courseIds: Set<Int>) async -> [Int: [AttendanceItem]] {
@@ -481,19 +566,52 @@ enum MCPTools {
     }
 
     private struct CourseOut: Encodable {
-        let id: Int; let name: String; let code: String?; let term: String?; let teachers: String
+        let id: Int; let name: String; let code: String?; let term: String?; let teachers: String?
         let currentScore: Double?; let currentGrade: String?; let finalScore: Double?
+        var restricted: Bool? = nil
         init(_ c: Course) {
             id = c.id; name = c.cleanName; code = c.courseCode; term = c.term?.name; teachers = c.teacherNames
             currentScore = c.studentEnrollment?.computedCurrentScore
             currentGrade = c.studentEnrollment?.computedCurrentGrade
             finalScore = c.studentEnrollment?.computedFinalScore
         }
+        init(restricted c: LXCourse, term: String?) {
+            id = c.id; name = Course.clean(c.name ?? L("과목 {0}", c.id)); code = nil; self.term = term; teachers = nil
+            currentScore = nil; currentGrade = nil; finalScore = nil; restricted = true
+        }
     }
 
     private static func listCourses(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
-        let list = try await courses(c, includePast: a.bool("include_past") ?? false)
-        return try listing("courses", list.map(CourseOut.init))
+        let termId = a.int("term_id")
+        let past = (a.bool("include_past") ?? false) || termId != nil
+        var list = try await courses(c, includePast: past).map(CourseOut.init)
+        guard past else { return try listing("courses", list) }
+        // Canvas 는 수강 기간이 끝난 과목의 이름조차 주지 않으므로 LearningX 의 학기별 과목 목록으로 채운다.
+        var extra: [String: String] = [:]
+        do {
+            let terms = try await withLXRetry { try await lxTerms($0) }
+            let wanted = termId.map { id in terms.filter { $0.id == id } } ?? terms
+            guard !wanted.isEmpty else { throw MCPToolError(L("없는 학기 ID 입니다. list_learningx_terms 로 확인하세요.")) }
+            let termNames = Dictionary(terms.map { ($0.id, $0.name ?? String($0.id)) }, uniquingKeysWith: { a, _ in a })
+            let lxCourses: [LXCourse] = try await withLXRetry {
+                try await $0.lxGet("/learn_activities/courses", wanted.map { URLQueryItem(name: "term_ids[]", value: String($0.id)) })
+            }
+            if termId != nil {
+                let ids = Set(lxCourses.map(\.id))
+                list = list.filter { ids.contains($0.id) }
+            }
+            let known = Set(list.map(\.id))
+            let added = lxCourses.filter { !known.contains($0.id) }.map { CourseOut(restricted: $0, term: $0.termId.flatMap { termNames[$0] }) }
+            list += added
+            if !added.isEmpty {
+                extra["note"] = L("restricted 과목은 수강 기간이 끝나 LMS 가 내용 조회를 막고 있어 이름과 학기만 보여줍니다.")
+            }
+        } catch let e as MCPToolError {
+            throw e
+        } catch {
+            extra["note"] = L("LearningX 세션이 없어 수강 기간이 끝난 과목은 빠졌을 수 있습니다. LMS View 앱에서 다시 로그인하면 포함됩니다.")
+        }
+        return try listing("courses", list, extra: extra)
     }
 
     private struct DeadlineOut: Encodable {
@@ -504,19 +622,19 @@ enum MCPTools {
 
     private static func upcomingDeadlines(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
         let days = Double(a.int("days") ?? 14)
-        let (items, notes) = try await deadlineItems(c, days: days, termId: a.int("term_id"))
+        let (items, notes) = try await deadlineItems(c, days: days, termId: a.int("term_id"), includeCatchAll: a.bool("include_default_term") ?? true)
         struct Out: Encodable { let now: Date; let days: Int; let count: Int; let notes: [String]?; let deadlines: [DeadlineOut] }
         return try json(Out(now: Date(), days: Int(days), count: items.count, notes: notes.isEmpty ? nil : notes, deadlines: items))
     }
 
-    private static func deadlineItems(_ c: LMSClient, days: Double, termId: Int?) async throws -> ([DeadlineOut], [String]) {
+    private static func deadlineItems(_ c: LMSClient, days: Double, termId: Int?, includeCatchAll: Bool = true) async throws -> ([DeadlineOut], [String]) {
         let now = Date(), limit = now.addingTimeInterval(days * 86_400)
         let list = try await courses(c)
         var items: [DeadlineOut] = []
         var notes: [String] = []
 
         // LearningX 할 일
-        if let lx = try? await learningX(c, termId: termId) {
+        if let lx = try? await learningX(c, termId: termId, includeCatchAll: includeCatchAll) {
             let att = await attendance(c, courseIds: Set(lx.todos.filter { !$0.todoList.isEmpty }.compactMap { $0.courseId.int }))
             for g in lx.todos {
                 let cid = g.courseId.int ?? 0
@@ -562,7 +680,7 @@ enum MCPTools {
     }
 
     private static func learningXTodos(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
-        let lx = try await learningX(c, termId: a.int("term_id"))
+        let lx = try await learningX(c, termId: a.int("term_id"), includeCatchAll: a.bool("include_default_term") ?? true)
         let active = lx.todos.filter { !$0.todoList.isEmpty }
         let att = await attendance(c, courseIds: Set(active.compactMap { $0.courseId.int }))
         struct Item: Encodable { let type: String; let kind: String; let title: String; let dueAt: Date?; let remaining: String?; let url: String?; let itemId: String? }
@@ -618,10 +736,12 @@ enum MCPTools {
         let x: Assignment = try await c.get("/api/v1/courses/\(cid)/assignments/\(aid)", [.init(name: "include[]", value: "submission")], cache: false)
         struct Out: Encodable {
             let assignment: AssignmentOut; let unlockAt: Date?; let lockAt: Date?; let submissionTypes: [String]?
-            let grade: String?; let attempt: Int?; let description: String?
+            let grade: String?; let attempt: Int?; let description: String?; let linkedFiles: [LinkedFile]?; let note: String?
         }
+        let linked = linkedOrNil(x.description)
         return try json(Out(assignment: AssignmentOut(x), unlockAt: x.unlockAt, lockAt: x.lockAt, submissionTypes: x.submissionTypes,
-                            grade: x.submission?.grade, attempt: x.submission?.attempt, description: text(x.description)))
+                            grade: x.submission?.grade, attempt: x.submission?.attempt, description: text(x.description),
+                            linkedFiles: linked, note: linked == nil ? nil : linkedNote))
     }
 
     private struct AttachmentOut: Encodable {
@@ -633,13 +753,15 @@ enum MCPTools {
         /// source: canvas (Canvas 공지) / learningx_board (LearningX 게시판 글)
         let source: String
         let id: Int; let courseId: Int?; let course: String?; let title: String; let author: String
-        let postedAt: Date?; let unread: Bool; let attachments: [AttachmentOut]?; let body: String?; let url: String?
+        let postedAt: Date?; let unread: Bool; var attachments: [AttachmentOut]?; var body: String?; let url: String?
         var boardId: Int? = nil; var board: String? = nil; var pinned: Bool? = nil; var attachmentCount: Int? = nil
+        var linkedFiles: [LinkedFile]? = nil
     }
 
     private static func listAnnouncements(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
-        let days = Double(a.int("days") ?? 30), limit = a.int("limit") ?? 20, includeBody = a.bool("include_body") ?? false
+        let days = Double(a.int("days") ?? 30), limit = max(1, a.int("limit") ?? 20), includeBody = a.bool("include_body") ?? false
         let boardMode = a.string("boards") ?? "notice"
+        let matcher = QueryMatcher(a.string("query"))
         let names = await courseNames(c)
         let ids: [Int]
         if let cid = a.int("course_id") { ids = [cid] } else { ids = try await courses(c).map(\.id) }
@@ -651,41 +773,111 @@ enum MCPTools {
             q += [.init(name: "start_date", value: start), .init(name: "end_date", value: end)]
             all += (try await c.getAll("/api/v1/announcements", q, maxPages: 5) as [DiscussionTopic])
         }
-        var out = all.map { t in
-            AnnouncementOut(source: "canvas", id: t.id, courseId: t.courseId, course: t.courseId.flatMap { names[$0] }, title: t.title ?? "",
-                            author: t.authorName, postedAt: t.postedAt, unread: t.isUnread,
-                            attachments: t.attachments.flatMap { $0.isEmpty ? nil : $0.map(AttachmentOut.init) },
-                            body: includeBody ? text(t.message) : nil, url: t.htmlUrl)
+        var out = all.compactMap { t -> AnnouncementOut? in
+            guard matcher?.matches(t.title, text(t.message)) ?? true else { return nil }
+            let atts = t.attachments ?? []
+            var o = AnnouncementOut(source: "canvas", id: t.id, courseId: t.courseId, course: t.courseId.flatMap { names[$0] }, title: t.title ?? "",
+                                    author: t.authorName, postedAt: t.postedAt, unread: t.isUnread,
+                                    attachments: atts.isEmpty ? nil : atts.map(AttachmentOut.init),
+                                    body: includeBody ? text(t.message) : nil, url: t.htmlUrl)
+            if includeBody { o.linkedFiles = linkedOrNil(t.message, excluding: Set(atts.map(\.id))) }
+            return o
         }
         var extra: [String: String] = [:]
+        var notes: [String] = []
         if boardMode != "none" {
             do {
-                let refs = try await withLXRetry { cl in try await recentBoardPosts(cl, courseIds: ids, since: since, all: boardMode == "all") }
-                out += refs.map { r in
+                let refs = try await withLXRetry { cl in
+                    try await recentBoardPosts(cl, courseIds: ids, since: since, all: boardMode == "all",
+                                               includeDiscussion: a.bool("include_qna") ?? false)
+                }
+                out += refs.filter { matcher?.matches($0.post.title, $0.board.title) ?? true }.map { r in
                     AnnouncementOut(source: "learningx_board", id: r.post.id, courseId: r.courseId, course: names[r.courseId], title: r.post.title,
                                     author: r.post.userName ?? "", postedAt: r.post.postedAt, unread: r.post.unread, attachments: nil,
                                     body: nil, url: nil, boardId: r.board.id, board: r.board.title,
                                     pinned: r.post.isNotice == true ? true : nil,
                                     attachmentCount: (r.post.attachmentCount ?? 0) > 0 ? r.post.attachmentCount : nil)
                 }
-                extra["note"] = L("게시판 글 본문은 get_board_post(course_id, board_id, post_id)로 읽습니다.")
+                if !includeBody { notes.append(L("게시판 글 본문은 include_body=true 로 함께 받거나 get_board_post(course_id, board_id, post_id)로 읽습니다.")) }
+                if matcher != nil { notes.append(L("게시판 글은 제목으로만 query 를 찾습니다. 본문까지 찾으려면 search 를 쓰세요.")) }
             } catch {
-                extra["note"] = L("LearningX 세션이 없거나 만료되어 게시판 글은 빠졌습니다. LMS View 앱에서 다시 로그인하면 포함됩니다.")
+                notes.append(L("LearningX 세션이 없거나 만료되어 게시판 글은 빠졌습니다. LMS View 앱에서 다시 로그인하면 포함됩니다."))
             }
         }
         out.sort { ($0.postedAt ?? .distantPast) > ($1.postedAt ?? .distantPast) }
-        return try listing("announcements", Array(out.prefix(limit)), extra: extra)
+        var picked = pickWithQuotas(out, limit: limit)
+        if includeBody { await fillBoardBodies(&picked) }
+        if out.count > picked.count {
+            extra["total_matched"] = String(out.count)
+            notes.append(L("조건에 맞는 글이 {0}개 더 있습니다. limit 을 늘리거나 query·course_id 로 좁히세요.", out.count - picked.count))
+        }
+        if !notes.isEmpty { extra["note"] = notes.joined(separator: " ") }
+        return try listing("announcements", picked, extra: extra)
+    }
+
+    /// 최신순 목록에서 limit 개 고르기. 고정 공지와 Canvas 공지가 게시판 글에 밀려나지 않게 몫을 먼저 잡고,
+    /// 게시판 하나가 결과를 다 채우지 않도록 게시판마다 상한을 둔다 (자리가 남으면 상한 없이 채움).
+    private static func pickWithQuotas(_ sorted: [AnnouncementOut], limit: Int) -> [AnnouncementOut] {
+        guard sorted.count > limit else { return sorted }
+        var chosen = Set<Int>()
+        var perBoard: [String: Int] = [:]
+        let boardCap = max(3, limit / 4)
+        func boardKey(_ x: AnnouncementOut) -> String? { x.boardId.map { "\(x.courseId ?? 0)|\($0)" } }
+        func take(_ n: Int, capped: Bool = true, _ pred: (AnnouncementOut) -> Bool) {
+            var k = 0
+            for (i, x) in sorted.enumerated() where k < n && chosen.count < limit && !chosen.contains(i) && pred(x) {
+                if capped, let key = boardKey(x), perBoard[key, default: 0] >= boardCap { continue }
+                chosen.insert(i)
+                if let key = boardKey(x) { perBoard[key, default: 0] += 1 }
+                k += 1
+            }
+        }
+        take(max(1, limit / 4)) { $0.pinned == true }
+        take(max(1, limit / 3)) { $0.source == "canvas" }
+        take(limit) { _ in true }
+        take(limit, capped: false) { _ in true }
+        return sorted.indices.filter(chosen.contains).map { sorted[$0] }
+    }
+
+    /// 고른 게시판 글의 본문·첨부를 채운다 (글마다 요청 1번)
+    private static func fillBoardBodies(_ items: inout [AnnouncementOut]) async {
+        let targets = items.indices.compactMap { i -> (Int, Int, Int, Int)? in
+            let x = items[i]
+            guard x.source == "learningx_board", let cid = x.courseId, let bid = x.boardId else { return nil }
+            return (i, cid, bid, x.id)
+        }
+        guard !targets.isEmpty, let c = try? client() else { return }
+        let details = await withTaskGroup(of: (Int, LXBoardPostDetail?).self) { group in
+            for (i, cid, bid, pid) in targets {
+                group.addTask { (i, try? await c.boardPost(courseId: cid, boardId: bid, postId: pid)) }
+            }
+            var r: [Int: LXBoardPostDetail] = [:]
+            for await (i, d) in group { if let d { r[i] = d } }
+            return r
+        }
+        for (i, d) in details {
+            let atts = d.attachmentList.map(AttachmentOut.init)
+            items[i].body = text(d.content)
+            items[i].attachments = atts.isEmpty ? nil : atts
+            items[i].linkedFiles = linkedOrNil(d.content, excluding: Set(atts.map(\.fileId)))
+        }
     }
 
     /// 과목들의 게시판에서 최근 글 모으기 (각 게시판 첫 페이지). all 이 false 면 공지 게시판 글과 공지로 고정된 글만.
-    private static func recentBoardPosts(_ c: LMSClient, courseIds: [Int], since: Date, all: Bool) async throws -> [LXBoardPostRef] {
+    private static func isDiscussionBoard(_ b: LXBoard) -> Bool {
+        b.kind == "qna" || b.title.range(of: "q\\s*&\\s*a|질문|토론|discussion", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private static func recentBoardPosts(_ c: LMSClient, courseIds: [Int], since: Date, all: Bool,
+                                         includeDiscussion: Bool = false) async throws -> [LXBoardPostRef] {
         try requireLX(c)
         let perCourse = try await perCourse(courseIds) { cid -> [LXBoardPostRef] in
             let boards = try await c.boards(courseId: cid)
             var refs: [LXBoardPostRef] = []
             for b in boards where b.postCount > 0 && (b.latestPostAt ?? .distantFuture) >= since {
                 guard let page = try? await c.boardPosts(courseId: cid, boardId: b.id) else { continue }
-                for p in page.items where (p.postedAt ?? .distantPast) >= since && (all || b.isNoticeBoard || p.isNotice == true) {
+                let wholeBoard = b.isNoticeBoard || (all && (includeDiscussion || !isDiscussionBoard(b)))
+                for p in page.items where (p.postedAt ?? .distantPast) >= since && (wholeBoard || p.isNotice == true) {
                     refs.append(LXBoardPostRef(courseId: cid, board: b, post: p))
                 }
             }
@@ -797,23 +989,28 @@ enum MCPTools {
         }
         struct Out: Encodable {
             let postId: Int; let title: String; let author: String?; let postedAt: Date?; let pinned: Bool?; let views: Int?
-            let body: String?; let attachments: [AttachmentOut]?; let comments: [CommentOut]?; let url: String?; let markedRead: Bool; let note: String?
+            let body: String?; let attachments: [AttachmentOut]?; let linkedFiles: [LinkedFile]?; let comments: [CommentOut]?; let url: String?
+            let markedRead: Bool; let note: String?
         }
         let atts = d.attachmentList.map(AttachmentOut.init)
+        let linked = linkedOrNil(d.content, excluding: Set(atts.map(\.fileId)))
         let comments = d.commentList.map(CommentOut.init)
         return try json(Out(postId: d.id, title: d.title, author: d.userName, postedAt: d.postedAt, pinned: d.isNotice == true ? true : nil,
-                            views: d.viewCount, body: text(d.content), attachments: atts.isEmpty ? nil : atts,
+                            views: d.viewCount, body: text(d.content), attachments: atts.isEmpty ? nil : atts, linkedFiles: linked,
                             comments: comments.isEmpty ? nil : comments, url: d.postUrl, markedRead: marked,
-                            note: atts.isEmpty ? nil : L("첨부파일은 download_file 에 file_id 와 course_id 를 넣어 받을 수 있습니다.")))
+                            note: atts.isEmpty && linked == nil ? nil : L("첨부파일은 download_file(저장) 또는 get_file_text(내용 읽기)에 file_id 와 course_id 를 넣어 쓸 수 있습니다.")))
     }
 
     private static func getAnnouncement(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
         let cid = try a.requireInt("course_id"), tid = try a.requireInt("announcement_id")
         let t: DiscussionTopic = try await c.get("/api/v1/courses/\(cid)/discussion_topics/\(tid)", cache: false)
         let names = await courseNames(c)
-        return try json(AnnouncementOut(source: "canvas", id: t.id, courseId: cid, course: names[cid], title: t.title ?? "", author: t.authorName,
-                                        postedAt: t.postedAt, unread: t.isUnread,
-                                        attachments: (t.attachments ?? []).map(AttachmentOut.init), body: text(t.message), url: t.htmlUrl))
+        let atts = t.attachments ?? []
+        var out = AnnouncementOut(source: "canvas", id: t.id, courseId: cid, course: names[cid], title: t.title ?? "", author: t.authorName,
+                                  postedAt: t.postedAt, unread: t.isUnread,
+                                  attachments: atts.map(AttachmentOut.init), body: text(t.message), url: t.htmlUrl)
+        out.linkedFiles = linkedOrNil(t.message, excluding: Set(atts.map(\.id)))
+        return try json(out)
     }
 
     private static func listModules(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
@@ -839,15 +1036,19 @@ enum MCPTools {
         let cid = try a.requireInt("course_id")
         let path = a.string("page_url").map { "/api/v1/courses/\(cid)/pages/\($0)" } ?? "/api/v1/courses/\(cid)/front_page"
         let p: WikiPage = try await c.get(path, cache: false)
-        struct Out: Encodable { let title: String?; let updatedAt: Date?; let url: String?; let body: String? }
-        return try json(Out(title: p.title, updatedAt: p.updatedAt, url: p.htmlUrl, body: text(p.body)))
+        struct Out: Encodable { let title: String?; let updatedAt: Date?; let url: String?; let body: String?; let linkedFiles: [LinkedFile]?; let note: String? }
+        let linked = linkedOrNil(p.body)
+        return try json(Out(title: p.title, updatedAt: p.updatedAt, url: p.htmlUrl, body: text(p.body), linkedFiles: linked,
+                            note: linked == nil ? nil : linkedNote))
     }
 
     private static func getSyllabus(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
         let cid = try a.requireInt("course_id")
         let course: Course = try await c.get("/api/v1/courses/\(cid)", [.init(name: "include[]", value: "syllabus_body")], cache: false)
-        struct Out: Encodable { let course: String; let syllabus: String }
-        return try json(Out(course: course.cleanName, syllabus: text(course.syllabusBody) ?? L("(강의계획서가 비어 있습니다)")))
+        struct Out: Encodable { let course: String; let syllabus: String; let linkedFiles: [LinkedFile]?; let note: String? }
+        let linked = linkedOrNil(course.syllabusBody)
+        return try json(Out(course: course.cleanName, syllabus: text(course.syllabusBody) ?? L("(강의계획서가 비어 있습니다)"),
+                            linkedFiles: linked, note: linked == nil ? nil : linkedNote))
     }
 
     private static func listFiles(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
@@ -875,6 +1076,49 @@ enum MCPTools {
         try await c.download(file, to: dest)
         struct Out: Encodable { let saved: Bool; let path: String; let name: String; let size: String }
         return try json(Out(saved: true, path: dest.path, name: file.name, size: Fmt.bytes(file.size)))
+    }
+
+    /// 최근에 읽은 파일 텍스트 (offset 으로 이어 읽을 때 다시 받지 않도록)
+    private static let fileTextLock = NSLock()
+    private static var fileTextCache: [(key: String, text: String)] = []
+
+    private static func getFileText(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
+        let fid = try a.requireInt("file_id")
+        let offset = max(0, a.int("offset") ?? 0)
+        let maxChars = min(max(a.int("max_chars") ?? 20_000, 1), 100_000)
+        let file: CanvasFile = try await c.get("/api/v1/files/\(fid)", cache: false)
+        if file.lockedForUser == true { throw MCPToolError(L("이 파일은 아직 열리지 않았거나 잠겨 있어 읽을 수 없습니다.")) }
+        if let size = file.size, size > 60 * 1024 * 1024 {
+            throw MCPToolError(L("파일이 너무 큽니다 ({0}). download_file 로 저장한 뒤 여세요.", Fmt.bytes(size)))
+        }
+        let key = "\(fid)|\(file.updatedAt?.timeIntervalSince1970 ?? 0)"
+        var text = fileTextLock.withLock { fileTextCache.first { $0.key == key }?.text }
+        if text == nil {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LMSView-text-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let ext = (file.name as NSString).pathExtension
+            let tmp = dir.appendingPathComponent("file" + (ext.isEmpty ? "" : "." + ext))
+            try await c.download(file, to: tmp)
+            let extracted = try FileTextExtractor.extract(from: tmp, fileName: file.name)
+            text = extracted
+            fileTextLock.withLock {
+                fileTextCache.removeAll { $0.key == key }
+                fileTextCache.append((key, extracted))
+                if fileTextCache.count > 5 { fileTextCache.removeFirst() }
+            }
+        }
+        let all = text ?? ""
+        let total = all.count
+        let startIdx = all.index(all.startIndex, offsetBy: min(offset, total))
+        let endIdx = all.index(startIdx, offsetBy: maxChars, limitedBy: all.endIndex) ?? all.endIndex
+        let next = all.distance(from: all.startIndex, to: endIdx)
+        struct Out: Encodable {
+            let fileId: Int; let name: String; let size: String; let totalChars: Int; let offset: Int; let truncated: Bool
+            let nextOffset: Int?; let text: String
+        }
+        return try json(Out(fileId: fid, name: file.name, size: Fmt.bytes(file.size), totalChars: total, offset: min(offset, total),
+                            truncated: next < total, nextOffset: next < total ? next : nil, text: String(all[startIdx..<endIdx])))
     }
 
     private static func getGrades(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
@@ -919,7 +1163,7 @@ enum MCPTools {
     }
 
     private static func getAttendance(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
-        let lx = try await learningX(c, termId: a.int("term_id"))
+        let lx = try await learningX(c, termId: a.int("term_id"), includeCatchAll: a.bool("include_default_term") ?? true)
         var ids = Set(lx.courseNames.keys)
         if let cid = a.int("course_id") { ids = [cid] }
         let att = await attendance(c, courseIds: ids)
@@ -1028,8 +1272,8 @@ enum MCPTools {
 
     // MARK: - 강의 영상
 
-    private static func videoItems(_ c: LMSClient, courseId: Int?, termId: Int? = nil) async throws -> (LXData, [Int: [AttendanceItem]]) {
-        let lx = try await learningX(c, termId: termId)
+    private static func videoItems(_ c: LMSClient, courseId: Int?, termId: Int? = nil, includeCatchAll: Bool = true) async throws -> (LXData, [Int: [AttendanceItem]]) {
+        let lx = try await learningX(c, termId: termId, includeCatchAll: includeCatchAll)
         let ids: Set<Int> = courseId.map { [$0] } ?? Set(lx.courseNames.keys)
         let att = await attendance(c, courseIds: ids)
         return (lx, att.mapValues { items in
@@ -1039,7 +1283,8 @@ enum MCPTools {
     }
 
     private static func listLectureVideos(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
-        let (lx, videos) = try await videoItems(c, courseId: a.int("course_id"), termId: a.int("term_id"))
+        let (lx, videos) = try await videoItems(c, courseId: a.int("course_id"), termId: a.int("term_id"),
+                                                includeCatchAll: a.bool("include_default_term") ?? true)
         let query = a.string("query")
         struct Video: Encodable {
             let itemId: String; let title: String; let week: Int?; let lesson: Int?; let duration: String?; let size: String?
@@ -1159,7 +1404,7 @@ enum MCPTools {
         let (status, running) = await downloadStatus()
         struct Row: Encodable {
             let title: String; let course: String; let state: String; let stateCode: String; let progress: String?
-            let files: [String]?; let error: String?
+            let files: [String]?; let error: String?; let reason: String?; let lmsUrl: String?
         }
         let rows = status.videos.map { v -> Row in
             var progress: String?
@@ -1169,11 +1414,13 @@ enum MCPTools {
                             (v.parts ?? 1) > 1 ? L("파트 {0}/{1}", v.part ?? 1, v.parts ?? 1) : nil].compactMap { $0 }.joined(separator: " · ")
             }
             return Row(title: v.title, course: v.course, state: stateLabel(v.state), stateCode: v.state, progress: progress,
-                       files: v.files, error: v.error)
+                       files: v.files, error: v.error, reason: v.reason, lmsUrl: v.lmsURL)
         }
         var extra = ["app_running": running ? "true" : "false"]
         if rows.isEmpty {
             extra["note"] = L("진행 중이거나 최근에 받은 영상이 없습니다. 이미 저장된 영상은 list_lecture_videos 의 saved_files 로 확인하세요.")
+        } else if rows.contains(where: { $0.stateCode == "failed" }) {
+            extra["note"] = L("실패한 영상은 reason 을 보고 안내하세요. not_commons_video·unsupported_format·no_media_url 은 다시 시도해도 같으므로 lms_url 로 LMS 에서 열도록 안내하고, network_*·http_5xx 만 다시 시도할 만합니다.")
         }
         return try listing("downloads", rows, extra: extra)
     }
@@ -1201,8 +1448,12 @@ enum MCPTools {
             if !files.isEmpty {
                 target = VideoTarget(title: item.title, urls: files, referer: nil)
             } else {
-                let media = try await VideoService.resolve(item)
-                target = VideoTarget(title: item.title, urls: media.urls, referer: media.referer)
+                do {
+                    let media = try await VideoService.resolve(item)
+                    target = VideoTarget(title: item.title, urls: media.urls, referer: media.referer)
+                } catch let e as VideoError {
+                    throw MCPToolError(L("{0} (reason: {1}, LMS: {2})", e.localizedDescription, e.reason, url))
+                }
             }
             let result = try await AppBridge.send(AppRequest(action: .video, video: target))
             return try json(["result": result, "mode": "app_speed",
@@ -1266,8 +1517,9 @@ enum MCPTools {
                         finishedAt: $0["finished_at"]?.string, state: $0["workflow_state"]?.string)
             }
         }
-        struct Out: Encodable { let quiz: QuizOut; let quizType: String?; let description: String?; let myAttempts: [Attempt]? }
-        return try json(Out(quiz: QuizOut(q), quizType: q.quizType, description: text(q.description), myAttempts: attempts))
+        struct Out: Encodable { let quiz: QuizOut; let quizType: String?; let description: String?; let linkedFiles: [LinkedFile]?; let myAttempts: [Attempt]? }
+        return try json(Out(quiz: QuizOut(q), quizType: q.quizType, description: text(q.description), linkedFiles: linkedOrNil(q.description),
+                            myAttempts: attempts))
     }
 
     // MARK: - 토론
@@ -1294,9 +1546,13 @@ enum MCPTools {
                 replies = r.isEmpty ? nil : r
             }
         }
-        struct Out: Encodable { let title: String?; let author: String; let postedAt: Date?; let message: String?; let attachments: [AttachmentOut]?; let entries: [Box]; let url: String? }
+        struct Out: Encodable {
+            let title: String?; let author: String; let postedAt: Date?; let message: String?; let attachments: [AttachmentOut]?
+            let linkedFiles: [LinkedFile]?; let entries: [Box]; let url: String?
+        }
         return try json(Out(title: t.title, author: t.authorName, postedAt: t.postedAt, message: text(t.message),
                             attachments: t.attachments.flatMap { $0.isEmpty ? nil : $0.map(AttachmentOut.init) },
+                            linkedFiles: linkedOrNil(t.message, excluding: Set((t.attachments ?? []).map(\.id))),
                             entries: entries.sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }.map(Box.init),
                             url: t.htmlUrl))
     }
@@ -1549,6 +1805,8 @@ enum MCPTools {
 
     private static func search(_ c: LMSClient, _ a: MCPArgs) async throws -> String {
         let query = try a.requireString("query")
+        guard let matcher = QueryMatcher(query) else { throw MCPToolError(L("검색어가 비어 있습니다.")) }
+        let terms = matcher.serverTerms
         let list = try await courses(c)
         let targets = a.int("course_id").map { id in list.filter { $0.id == id } } ?? list
         struct Hit: Encodable {
@@ -1562,37 +1820,47 @@ enum MCPTools {
             for course in targets {
                 group.addTask {
                     var out: [Hit] = []
-                    func match(_ s: String?) -> Bool { s?.localizedCaseInsensitiveContains(query) ?? false }
                     if let asg: [Assignment] = try? await c.getAll("/api/v1/courses/\(course.id)/assignments") {
-                        out += asg.filter { match($0.name) }.map {
+                        out += asg.filter { matcher.matches($0.name) }.map {
                             Hit(type: L("과제"), course: course.cleanName, courseId: course.id, title: $0.title, id: $0.id, date: $0.dueAt, url: $0.htmlUrl)
                         }
                     }
                     if let anns: [DiscussionTopic] = try? await c.getAll("/api/v1/courses/\(course.id)/discussion_topics",
                                                                         [.init(name: "only_announcements", value: "true")]) {
-                        out += anns.filter { ($0.postedAt ?? .distantPast) > since && (match($0.title) || match(text($0.message))) }.map {
+                        out += anns.filter { ($0.postedAt ?? .distantPast) > since && matcher.matches($0.title, text($0.message)) }.map {
                             Hit(type: L("공지"), course: course.cleanName, courseId: course.id, title: $0.title ?? "", id: $0.id, date: $0.postedAt, url: $0.htmlUrl)
                         }
                     }
                     if lxReady, let boards = try? await c.boards(courseId: course.id) {
                         for b in boards where b.postCount > 0 {
-                            guard let page = try? await c.boardPosts(courseId: course.id, boardId: b.id, keyword: query) else { continue }
-                            out += page.items.map {
+                            // 서버는 단어 하나씩 찾으므로 단어마다 제목·본문으로 찾은 뒤 전체 조건으로 다시 거른다
+                            var found: [Int: LXBoardPost] = [:]
+                            for term in terms {
+                                for field in [LXBoardSearchField.title, .content] {
+                                    guard let page = try? await c.boardPosts(courseId: course.id, boardId: b.id, keyword: term, field: field) else { continue }
+                                    for p in page.items { found[p.id] = p }
+                                }
+                            }
+                            let singleWord = matcher.groups.allSatisfy { $0.count == 1 }
+                            out += found.values.filter { singleWord || matcher.matches($0.title) }.map {
                                 Hit(type: L("게시판 글 ({0})", b.title), course: course.cleanName, courseId: course.id, title: $0.title,
                                     id: $0.id, date: $0.postedAt, url: nil, boardId: b.id)
                             }
                         }
                     }
-                    if let files: [CanvasFile] = try? await c.getAll("/api/v1/courses/\(course.id)/files",
-                                                                    [.init(name: "search_term", value: query)]) {
-                        out += files.map {
-                            Hit(type: L("파일"), course: course.cleanName, courseId: course.id, title: $0.name, id: $0.id, date: $0.updatedAt, url: nil)
-                        }
+                    var files: [Int: CanvasFile] = [:]
+                    for term in terms where term.count >= 2 {
+                        let part: [CanvasFile] = (try? await c.getAll("/api/v1/courses/\(course.id)/files",
+                                                                      [.init(name: "search_term", value: term)])) ?? []
+                        for f in part where matcher.matches(f.name) { files[f.id] = f }
+                    }
+                    out += files.values.map {
+                        Hit(type: L("파일"), course: course.cleanName, courseId: course.id, title: $0.name, id: $0.id, date: $0.updatedAt, url: nil)
                     }
                     if let mods: [CourseModule] = try? await c.getAll("/api/v1/courses/\(course.id)/modules",
                                                                      [.init(name: "include[]", value: "items")]) {
                         for m in mods {
-                            out += (m.items ?? []).filter { match($0.title) }.map {
+                            out += (m.items ?? []).filter { matcher.matches($0.title) }.map {
                                 Hit(type: L("모듈 항목({0})", $0.type ?? ""), course: course.cleanName, courseId: course.id, title: $0.title ?? "",
                                     id: $0.contentId, date: nil, url: $0.htmlUrl)
                             }

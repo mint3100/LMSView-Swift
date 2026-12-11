@@ -22,6 +22,8 @@ struct LXTerm: Codable, Identifiable, Hashable {
 struct LXCourse: Codable, Identifiable, Hashable {
     let id: Int
     let name: String?
+    var termId: Int? = nil
+    enum CodingKeys: String, CodingKey { case id, name, termId = "term_id" }
 }
 
 struct LXTodosResponse: Codable {

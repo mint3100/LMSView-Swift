@@ -37,7 +37,10 @@ struct LoginView: View {
     /// 로그인할 LMS 주소와 표시 이름 (직접 입력한 주소가 우선)
     private var target: (url: URL, name: String)? {
         if !manualURL.trimmingCharacters(in: .whitespaces).isEmpty {
-            return LMSClient.normalize(manualURL).map { ($0, $0.host ?? manualURL) }
+            // 직접 입력한 주소도 학교 목록에 있으면 그 학교 이름을 쓴다.
+            return LMSClient.normalize(manualURL).map { url in
+                (url, url.host.flatMap { SchoolDirectory.school(host: $0, in: schools)?.name } ?? url.host ?? manualURL)
+            }
         }
         if let s = selected, let u = LMSClient.normalize(s.domain) { return (u, s.name) }
         return nil

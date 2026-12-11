@@ -23,11 +23,18 @@ struct AccountSettings: View {
     @State private var message: String?
     @State private var confirmLogout = false
     @State private var showRelogin = false
+    /// 앱이 학교 이름을 찾아 저장하면 화면이 바로 바뀌도록 지켜본다 (설정창에서 따로 요청하지 않음)
+    @AppStorage("schoolName") private var savedSchoolName = ""
+
+    private var schoolLabel: String {
+        _ = savedSchoolName
+        return SchoolDirectory.name(for: app.baseURL) ?? "-"
+    }
 
     var body: some View {
         Form {
             Section(L("연결")) {
-                LabeledContent(L("학교"), value: SchoolDirectory.name(for: app.baseURL) ?? "-")
+                LabeledContent(L("학교"), value: schoolLabel)
                 LabeledContent(L("LMS 주소"), value: app.baseURL?.absoluteString ?? "-")
                 LabeledContent(L("사용자"), value: app.profile?.name ?? "-")
                 LabeledContent(L("로그인 ID"), value: app.profile?.loginId ?? "-")

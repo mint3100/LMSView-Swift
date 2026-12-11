@@ -13,13 +13,41 @@ struct VideoMedia: Hashable {
 }
 
 enum VideoError: LocalizedError {
+    /// LearningX Commons 영상이 아니거나 콘텐츠 ID·뷰어 주소가 없음 (외부 링크·유튜브 등)
+    case notCommonsVideo(String?)
+    /// 영상 정보(content.php) 요청이 실패함
+    case http(Int)
+    /// 영상 정보를 읽었지만 이 앱이 모르는 형식 (예: 스트리밍 전용)
     case notSupported(String)
+    /// 영상 정보에 파일 주소가 없음
     case noMedia
+    /// 영상 정보 응답을 해석하지 못함
+    case unreadable
+
+    /// 기계가 읽는 실패 사유
+    var reason: String {
+        switch self {
+        case .notCommonsVideo: return "not_commons_video"
+        case .http(let code): return code == 401 || code == 403 ? "no_permission" : (code == 404 ? "content_not_found" : "http_\(code)")
+        case .notSupported: return "unsupported_format"
+        case .noMedia: return "no_media_url"
+        case .unreadable: return "unreadable_media_info"
+        }
+    }
 
     var errorDescription: String? {
         switch self {
-        case .notSupported(let t): return "이 콘텐츠 형식(\(t))은 앱에서 재생/다운로드할 수 없습니다. LMS에서 재생하세요."
-        case .noMedia: return "영상 파일 주소를 찾지 못했습니다."
+        case .notCommonsVideo(let t):
+            return L("LearningX 동영상(Commons)이 아니라 앱에서 받거나 배속 재생할 수 없습니다 (형식: {0}). LMS 에서 여세요.", t ?? "-")
+        case .http(let code):
+            switch code {
+            case 401, 403: return L("영상 정보에 접근할 권한이 없습니다 (HTTP {0}). 아직 공개되지 않았거나 수강 기간이 끝났을 수 있습니다.", code)
+            case 404: return L("영상 정보를 찾을 수 없습니다 (HTTP 404). 교수자가 영상을 바꾸거나 지웠을 수 있습니다.")
+            default: return L("영상 정보를 가져오지 못했습니다 (HTTP {0}). 잠시 뒤 다시 시도하세요.", code)
+            }
+        case .notSupported(let t): return L("이 콘텐츠 형식({0})은 앱에서 재생/다운로드할 수 없습니다. LMS에서 재생하세요.", t)
+        case .noMedia: return L("영상 정보에 파일 주소가 없습니다. 스트리밍 전용이거나 변환 중인 영상일 수 있습니다. LMS 에서 여세요.")
+        case .unreadable: return L("영상 정보 응답을 해석하지 못했습니다. LMS 에서 여세요.")
         }
     }
 }
@@ -30,18 +58,18 @@ enum VideoService {
 
     static func resolve(_ item: AttendanceItem) async throws -> VideoMedia {
         guard item.isVideo, let cid = item.mediaContentId, let view = item.viewUrl.flatMap(URL.init(string:)),
-              let host = view.host else { throw VideoError.noMedia }
+              let host = view.host else { throw VideoError.notCommonsVideo(item.itemContentType ?? item.contentType) }
         if let hit = lock.withLock({ cache[cid] }) { return hit }
 
         let scheme = view.scheme ?? "https"
         guard let url = URL(string: "\(scheme)://\(host)/viewer/ssplayer/uniplayer_support/content.php?content_id=\(cid)") else {
-            throw VideoError.noMedia
+            throw VideoError.unreadable
         }
         var request = URLRequest(url: url)
         request.setValue(view.absoluteString, forHTTPHeaderField: "Referer")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LMSError.http(http.statusCode, nil)
+            throw VideoError.http(http.statusCode)
         }
         LMSClient.dump(path: "commons_content_\(cid).xml", status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
         let parsed = ContentXMLParser.parse(data)
@@ -59,6 +87,7 @@ enum VideoService {
             // 형식 2 (video1): main_media > desktop > html5 > media_uri 에 주소가 바로 있음
             urls = [url]
         } else {
+            if parsed.contentType == nil && parsed.title == nil { throw VideoError.unreadable }
             throw parsed.contentType.map { VideoError.notSupported($0) } ?? VideoError.noMedia
         }
         guard !urls.isEmpty else { throw VideoError.noMedia }
@@ -159,6 +188,10 @@ final class VideoDownloads {
         let courseName: String
         var state: State
         let started: Date
+        /// LMS 에서 이 강의를 여는 주소 (실패했을 때 안내용)
+        var lmsURL: String? = nil
+        /// 실패 사유 코드 (VideoError.reason)
+        var reason: String? = nil
     }
 
     private(set) var jobs: [String: Job] = [:]
@@ -214,7 +247,10 @@ final class VideoDownloads {
 
     func start(_ item: AttendanceItem, courseName: String) {
         if let j = jobs[item.id], j.state.isActive { return }
-        jobs[item.id] = Job(id: item.id, title: item.title, courseName: courseName, state: .resolving, started: Date())
+        let lmsURL = ClientStore.current.map { c in
+            c.webURL(item.moduleItemId.map { "/courses/\(item.courseId)/modules/items/\($0)" } ?? "/courses/\(item.courseId)/modules").absoluteString
+        }
+        jobs[item.id] = Job(id: item.id, title: item.title, courseName: courseName, state: .resolving, started: Date(), lmsURL: lmsURL)
         runners[item.id] = Task { [weak self] in
             guard let self else { return }
             do {
@@ -234,6 +270,10 @@ final class VideoDownloads {
             } catch {
                 let cancelled = (error as? URLError)?.code == .cancelled || error is CancellationError
                 self.jobs[item.id]?.state = cancelled ? .cancelled : .failed(error.localizedDescription)
+                if !cancelled {
+                    self.jobs[item.id]?.reason = (error as? VideoError)?.reason
+                        ?? ((error as? URLError).map { "network_\($0.code.rawValue)" } ?? "download_failed")
+                }
             }
             self.tasks[item.id] = nil
             self.runners[item.id] = nil

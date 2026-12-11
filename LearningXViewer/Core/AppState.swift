@@ -138,6 +138,8 @@ final class AppState {
                 await syncLXTokenFromCookies()
             }
             await refreshAll()
+            // 예전 버전에서 연결해 학교 이름이 저장되지 않은 경우, LMS 주소당 한 번만 학교 목록에서 찾아 둔다.
+            await SchoolDirectory.resolveNameOnce(for: baseURL)
         }
     }
 
