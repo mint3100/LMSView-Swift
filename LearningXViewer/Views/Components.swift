@@ -479,3 +479,11 @@ struct EqualColumns: Layout {
         }
     }
 }
+
+extension View {
+    /// 그룹 Form 아래 안내문. 여러 줄로 넘어가도 오른쪽이 아니라 왼쪽에 맞춘다.
+    func formFooter() -> some View {
+        multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

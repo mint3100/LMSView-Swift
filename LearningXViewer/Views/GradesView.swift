@@ -38,6 +38,7 @@ struct GradesOverviewView: View {
             } footer: {
                 Text(L("LMS가 계산한 현재 점수입니다. 교수자가 성적을 숨긴 과목은 표시되지 않습니다. 과목을 누르면 과제별 점수와 예상 점수 계산기를 볼 수 있습니다."))
                     .font(.caption).foregroundStyle(.secondary)
+                    .formFooter()
             }
         }
         .navigationTitle(L("성적"))
@@ -80,6 +81,7 @@ struct GradesTab: View {
                 } footer: {
                     Text(L("아직 채점되지 않은 과제에 예상 점수를 입력하면 최종 점수를 미리 계산합니다. (최저점 제외 규칙 등은 반영되지 않습니다)"))
                         .font(.caption).foregroundStyle(.secondary)
+                        .formFooter()
                 }
 
                 ForEach(groups.sorted { ($0.position ?? 0) < ($1.position ?? 0) }) { g in

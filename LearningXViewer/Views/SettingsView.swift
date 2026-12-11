@@ -46,6 +46,7 @@ struct AccountSettings: View {
                 Text(L("LMS 다시 로그인"))
             } footer: {
                 Text(L("토큰이 만료되었거나 LMS에서 삭제했을 때 씁니다. 다시 로그인하면 API 토큰을 새로 발급하고 LearningX도 다시 연결합니다. 예전 토큰은 LMS [계정 → 설정 → 승인된 통합]에서 지울 수 있습니다."))
+                    .formFooter()
             }
             if developerMode {
                 Section(L("API 토큰 직접 입력 (고급)")) {
@@ -108,6 +109,7 @@ struct LearningXSettings: View {
                 Text(L("LearningX 세션"))
             } footer: {
                 Text(L("할 일 목록, 동영상 진도율, 24시간 마감 알림은 LMS 로그인 세션(xn_api_token 쿠키)으로 조회합니다. 앱이 15분마다 세션을 연장하고, 세션이 끝나면 다시 로그인하지 않아도 자동으로 새로 받습니다."))
+                    .formFooter()
             }
             if UserDefaults.standard.bool(forKey: "developerMode") {
                 Section(L("토큰 직접 입력 (개발자 모드)")) {
@@ -304,6 +306,7 @@ struct GeneralSettings: View {
                     .onTapGesture { versionTapped() }
             } footer: {
                 Text(L("디버그 로그, 토큰 직접 입력 같은 문제 해결용 메뉴를 보입니다.")).font(.caption)
+                    .formFooter()
             }
         }
         .formStyle(.grouped)
@@ -638,6 +641,7 @@ struct ThemeSettingsView: View {
                 Text(L("강조색"))
             } footer: {
                 Text(L("선택 표시, 스위치, 강조 버튼, 사이드바 선택 막대 등에 쓰입니다.")).font(.caption)
+                    .formFooter()
             }
             Section {
                 HStack {
@@ -670,6 +674,7 @@ struct ThemeSettingsView: View {
                 Text(L("배경 이미지"))
             } footer: {
                 Text(L("대시보드 등 오른쪽 내용 영역 뒤에 깔립니다. 낮추면 카드 뒤로 이미지가 비칩니다. 글자가 잘 읽히도록 조절하세요.")).font(.caption)
+                    .formFooter()
             }
             Section {
                 HStack {
@@ -680,6 +685,7 @@ struct ThemeSettingsView: View {
                 }
             } footer: {
                 Text(L("모드·강조색·배경 이미지를 하나의 {0} 파일로 저장해 다른 컴퓨터나 친구와 주고받을 수 있습니다. Windows 버전과 같은 형식입니다.", ".lvtheme")).font(.caption)
+                    .formFooter()
             }
         }
         .formStyle(.grouped)
