@@ -82,8 +82,33 @@ enum AppBridge {
     @MainActor
     static var runningApp: NSRunningApplication? {
         let id = Bundle.main.bundleIdentifier ?? "com.local.LearningXViewer"
-        return NSRunningApplication.runningApplications(withBundleIdentifier: id)
-            .first { $0.processIdentifier != getpid() && $0.activationPolicy == .regular }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+            $0.processIdentifier != getpid() && $0.activationPolicy == .regular && !isMCPProcess($0.processIdentifier)
+        }
+    }
+
+    /// 그 프로세스가 `--mcp` 로 실행된 MCP 서버인지 실행 인자로 판단한다.
+    /// 이전 버전의 MCP 프로세스는 일반 앱으로 등록되기도 해서, 등록 정보만으로는 화면이 있는 앱과 구별할 수 없다.
+    nonisolated static func isMCPProcess(_ pid: pid_t) -> Bool {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return false }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0, size > 4 else { return false }
+        // 구성: argc(Int32), 실행 파일 경로, NUL 채움, 인자들(NUL 로 구분)
+        let argc = buffer.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) }
+        var i = 4
+        while i < size, buffer[i] != 0 { i += 1 }
+        while i < size, buffer[i] == 0 { i += 1 }
+        var seen: Int32 = 0
+        while seen < argc, i < size {
+            let start = i
+            while i < size, buffer[i] != 0 { i += 1 }
+            if String(decoding: buffer[start..<i], as: UTF8.self) == "--mcp" { return true }
+            seen += 1
+            i += 1
+        }
+        return false
     }
 
     /// MCP 프로세스에서 호출. 결과 설명을 돌려준다.

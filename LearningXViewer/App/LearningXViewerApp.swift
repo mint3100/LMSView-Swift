@@ -6,8 +6,13 @@ import UserNotifications
 enum AppEntry {
     static func main() {
         if CommandLine.arguments.contains("--mcp") {
-            // MCP 프로세스는 화면이 없다. 도구가 AppKit(PDF 읽기, NSWorkspace 등)을 쓰면 macOS 가 이 프로세스를
-            // 일반 앱으로 등록해 Dock 에 LMS View 가 하나 더 뜨므로, 처음부터 백그라운드 전용으로 둔다.
+            // MCP 프로세스는 화면이 없다. AppKit 을 처음 쓰는 순간 macOS 는 Info.plist 를 보고 이 프로세스를 등록하는데,
+            // 그대로 두면 일반 앱으로 등록되어 Dock 에 LMS View 가 잠깐(또는 계속) 나타난다.
+            // 등록 전에 이 프로세스의 Info 사전에 백그라운드 전용 표시를 넣어 처음부터 Dock 밖에서 시작한다.
+            if let info = CFBundleGetInfoDictionary(CFBundleGetMainBundle()) {
+                let dict = unsafeBitCast(info, to: NSMutableDictionary.self)
+                dict["LSBackgroundOnly"] = true
+            }
             NSApplication.shared.setActivationPolicy(.prohibited)
             MCPServer.start()
             RunLoop.main.run()

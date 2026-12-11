@@ -6,7 +6,7 @@ final class MCPServer: @unchecked Sendable {
     static let shared = MCPServer()
     /// 지원하는 MCP 프로토콜 버전 (최신 순)
     static let supportedProtocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
-    static let serverVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.1"
+    static let serverVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.2"
     private let outputLock = NSLock()
 
     static func start() {
