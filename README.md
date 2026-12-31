@@ -132,6 +132,7 @@ Your password is never stored. Signing out deletes the saved tokens, cache and i
 | `LearningXViewer/MCP` | MCP server (JSON-RPC over stdio) and tools |
 | `LearningXViewer/Views` | Screens |
 | `LearningXViewer/Resources` | UI translations (`en`, `ja`, `zh`; Korean is the source language) and a small built-in game |
+| `PDFTextHelper` | Small command-line tool the MCP server runs to read PDF text |
 
 ## License
 
