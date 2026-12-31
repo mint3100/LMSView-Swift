@@ -10,6 +10,7 @@
 		1498CD54FB20FB6C8F47C448 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F436D8CB7CB659F2A5E29661 /* Assets.xcassets */; };
 		14C78C6D665C3975E21C085C /* PillStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04A088EE9A47D8168232D284 /* PillStyles.swift */; };
 		159A65572EE6DF8A8AF7D41C /* blocks.html in Resources */ = {isa = PBXBuildFile; fileRef = 389AE0F1F2EB82C688C87F18 /* blocks.html */; };
+		1D4A8734B465A1F7F2B51ABB /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764534782135979A23AAEAD2 /* main.swift */; };
 		1ED2109512E9C6291F5C15AB /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = B064290447FC44C77A92C787 /* Services.swift */; };
 		21CB8DA427770EFC279D9DA7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F51FDCA1F03F381D48444BC /* SettingsView.swift */; };
 		21D667D2D9A05D722F0A5654 /* AttendanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628CAEBA83AB25769CE50589 /* AttendanceView.swift */; };
@@ -29,6 +30,7 @@
 		94A035DE1F266E021DD4401A /* CourseTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7D8FA5CA239E5D8FB27C60 /* CourseTabs.swift */; };
 		98052A43522AB73CF3A8A971 /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D5AA3C5B4C535EEA0F787E /* Downloads.swift */; };
 		9810C60B47F8DE25F284995A /* LearningXViewerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50D0E0141F7F70C455DAAD0E /* LearningXViewerApp.swift */; };
+		A32C1585D0F72EA138AFA545 /* lms-pdftext in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 5874BB5096C9CCDA51B2276F /* lms-pdftext */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AAA55BC23BE6371A8641E522 /* ja.json in Resources */ = {isa = PBXBuildFile; fileRef = 92F68DCD10433741F33E3183 /* ja.json */; };
 		AC9A7751422949B982A81638 /* Video.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36203D6518851ED49C6D9E8F /* Video.swift */; };
 		B10214F38D09CD622CC4C439 /* LMSClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C712AF07E0840664C6A8F3 /* LMSClient.swift */; };
@@ -47,6 +49,30 @@
 		F8D5649442B19C2E5FD7C0D8 /* AppBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CAD9AD4EE549D9C9894E34E /* AppBridge.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		6F684BD3B91F7DDCD0431C96 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A3E842AC7B47DFA9E01D018 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CBE65F629AF12C1E417174C0;
+			remoteInfo = "lms-pdftext";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		122ADBB95E080691F5D7F3E0 /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				A32C1585D0F72EA138AFA545 /* lms-pdftext in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		04A088EE9A47D8168232D284 /* PillStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillStyles.swift; sourceTree = "<group>"; };
 		06FB4674027A97E34D507D9C /* Schools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Schools.swift; sourceTree = "<group>"; };
@@ -64,6 +90,7 @@
 		50D0E0141F7F70C455DAAD0E /* LearningXViewerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningXViewerApp.swift; sourceTree = "<group>"; };
 		51AF64F08A3A1348034EBF68 /* Loc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loc.swift; sourceTree = "<group>"; };
 		57067F1385E82C43677D33C3 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Support.swift; sourceTree = "<group>"; };
+		5874BB5096C9CCDA51B2276F /* lms-pdftext */ = {isa = PBXFileReference; includeInIndex = 0; path = "lms-pdftext"; sourceTree = BUILT_PRODUCTS_DIR; };
 		628CAEBA83AB25769CE50589 /* AttendanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceView.swift; sourceTree = "<group>"; };
 		65E06E9A6A42137DFBE7777C /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		66DEABEB0B24D52F9617640F /* en.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = en.json; sourceTree = "<group>"; };
@@ -72,6 +99,7 @@
 		6E618ACA1FEE7C3348B6B727 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		6F51FDCA1F03F381D48444BC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		73C64FE2C694A8397F53BD3D /* GradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradesView.swift; sourceTree = "<group>"; };
+		764534782135979A23AAEAD2 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		92F68DCD10433741F33E3183 /* ja.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ja.json; sourceTree = "<group>"; };
 		989A27E2BDCDA22932C8B13C /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		A4D96590E0A077840FD5F25D /* WebSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSession.swift; sourceTree = "<group>"; };
@@ -136,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				673142356116DFE7F654C2E1 /* LearningXViewer.app */,
+				5874BB5096C9CCDA51B2276F /* lms-pdftext */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +181,14 @@
 				3DA16447745CBA8B0A6DD3D4 /* Views */,
 			);
 			path = LearningXViewer;
+			sourceTree = "<group>";
+		};
+		9A31324B245DC30E2C57D023 /* PDFTextHelper */ = {
+			isa = PBXGroup;
+			children = (
+				764534782135979A23AAEAD2 /* main.swift */,
+			);
+			path = PDFTextHelper;
 			sourceTree = "<group>";
 		};
 		C5A4990B194D2D1957366E07 /* App */ = {
@@ -175,6 +212,7 @@
 			isa = PBXGroup;
 			children = (
 				6F8C33371396161861D41C23 /* LearningXViewer */,
+				9A31324B245DC30E2C57D023 /* PDFTextHelper */,
 				6914747422AFEB57D5BDBC67 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -218,10 +256,12 @@
 			buildPhases = (
 				F7C14E44E142ACE79B4EB3B5 /* Sources */,
 				2605F2D4A790A2FE278BFBF2 /* Resources */,
+				122ADBB95E080691F5D7F3E0 /* Embed Dependencies */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				11F2B9187D635C20CC63072D /* PBXTargetDependency */,
 			);
 			name = LearningXViewer;
 			packageProductDependencies = (
@@ -229,6 +269,23 @@
 			productName = LearningXViewer;
 			productReference = 673142356116DFE7F654C2E1 /* LearningXViewer.app */;
 			productType = "com.apple.product-type.application";
+		};
+		CBE65F629AF12C1E417174C0 /* lms-pdftext */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDD593B55074985DE297280C /* Build configuration list for PBXNativeTarget "lms-pdftext" */;
+			buildPhases = (
+				45045BB06426EA399D096BA0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "lms-pdftext";
+			packageProductDependencies = (
+			);
+			productName = "lms-pdftext";
+			productReference = 5874BB5096C9CCDA51B2276F /* lms-pdftext */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -241,6 +298,9 @@
 				TargetAttributes = {
 					2F7EF087F6A1AAC1A0E17BD8 = {
 						ProvisioningStyle = Automatic;
+					};
+					CBE65F629AF12C1E417174C0 = {
+						ProvisioningStyle = Manual;
 					};
 				};
 			};
@@ -259,6 +319,7 @@
 			projectRoot = "";
 			targets = (
 				2F7EF087F6A1AAC1A0E17BD8 /* LearningXViewer */,
+				CBE65F629AF12C1E417174C0 /* lms-pdftext */,
 			);
 		};
 /* End PBXProject section */
@@ -279,6 +340,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		45045BB06426EA399D096BA0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1D4A8734B465A1F7F2B51ABB /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F7C14E44E142ACE79B4EB3B5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -321,7 +390,33 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		11F2B9187D635C20CC63072D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CBE65F629AF12C1E417174C0 /* lms-pdftext */;
+			targetProxy = 6F684BD3B91F7DDCD0431C96 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		4161C24113B96F11DF0F7C0B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mint.lmsView.pdftext;
+				PRODUCT_NAME = "lms-pdftext";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		814D8600B7EC5E3541B4514C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -382,7 +477,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -401,7 +496,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -443,6 +538,28 @@
 			};
 			name = Release;
 		};
+		E829976B2F3684A85092E47D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mint.lmsView.pdftext;
+				PRODUCT_NAME = "lms-pdftext";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = "non-global";
+			};
+			name = Release;
+		};
 		EA7EF9C5AFFCB355828772D7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -477,7 +594,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -490,7 +607,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -518,6 +635,15 @@
 			buildConfigurations = (
 				8D2A6DB165CDCABD979DEAB7 /* Debug */,
 				EA7EF9C5AFFCB355828772D7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CDD593B55074985DE297280C /* Build configuration list for PBXNativeTarget "lms-pdftext" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4161C24113B96F11DF0F7C0B /* Debug */,
+				E829976B2F3684A85092E47D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

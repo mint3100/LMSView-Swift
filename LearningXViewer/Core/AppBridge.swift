@@ -124,6 +124,8 @@ enum AppBridge {
         let config = NSWorkspace.OpenConfiguration()
         config.arguments = [launchArgument, json]
         config.activates = activate
+        // 이전 버전의 MCP 프로세스가 앱으로 등록되어 남아 있어도 앱이 열리도록 새로 실행한다 (켜진 앱이 없음은 위에서 확인)
+        config.createsNewApplicationInstance = true
         _ = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
         return L("LMS View 앱을 실행했습니다.")
     }

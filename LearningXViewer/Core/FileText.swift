@@ -1,5 +1,4 @@
 import Foundation
-import PDFKit
 
 // MARK: - 파일 내용을 텍스트로 (MCP get_file_text)
 
@@ -44,13 +43,26 @@ enum FileTextExtractor {
 
     // MARK: PDF
 
+    /// PDFKit 은 이 프로세스를 앱으로 등록시켜 LMS View 가 열리지 않게 만들므로, 별도 도구(PDFTextHelper)에서 쓴다.
     private static func pdf(_ url: URL) throws -> String {
-        guard let doc = PDFDocument(url: url) else { throw Failure(message: L("PDF 를 열 수 없습니다.")) }
-        if doc.isLocked { throw Failure(message: L("암호가 걸린 PDF 라 읽을 수 없습니다.")) }
+        let p = Process()
+        p.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/lms-pdftext")
+        p.arguments = [url.path]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        if p.terminationStatus == 3 { throw Failure(message: L("암호가 걸린 PDF 라 읽을 수 없습니다.")) }
+        guard p.terminationStatus == 0, let pages = try? JSONDecoder().decode([String].self, from: data) else {
+            throw Failure(message: L("PDF 를 열 수 없습니다."))
+        }
         var parts: [String] = []
-        for i in 0..<doc.pageCount {
-            guard let s = doc.page(at: i)?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { continue }
-            parts.append(doc.pageCount > 1 ? L("[{0}쪽]", i + 1) + "\n" + s : s)
+        for (i, page) in pages.enumerated() {
+            let s = page.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !s.isEmpty else { continue }
+            parts.append(pages.count > 1 ? L("[{0}쪽]", i + 1) + "\n" + s : s)
         }
         return parts.joined(separator: "\n\n")
     }
